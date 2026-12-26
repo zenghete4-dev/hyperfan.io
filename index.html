@@ -1,0 +1,507 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nuclear Survival</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #101914;
+  color: #e8f0e8;
+  font-family: Arial, sans-serif;
+}
+header {
+  padding: 16px 22px;
+  background: #18251e;
+  border-bottom: 1px solid #354a39;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+h1 { margin: 0; font-size: 21px; color: #b9e77a; }
+header span { color: #aab9a9; font-size: 12px; }
+main {
+  width: min(1180px, 96%);
+  margin: 20px auto;
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 15px;
+}
+.game {
+  background: #1c2b20;
+  border: 1px solid #405744;
+  border-radius: 12px;
+  padding: 10px;
+  min-width: 0;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+  background: #304d35;
+}
+.panel {
+  background: #1b2921;
+  border: 1px solid #405744;
+  border-radius: 12px;
+  padding: 15px;
+}
+.panel h2 { font-size: 16px; margin: 0 0 14px; }
+.stat {
+  background: #26392b;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 9px;
+}
+.stat small { color: #b5c6b3; }
+.stat strong { float: right; }
+button {
+  width: 100%;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px;
+  background: #a3ce62;
+  color: #152113;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 9px;
+}
+button:hover { background: #c1e889; }
+button.secondary { background: #405b46; color: white; }
+#message {
+  color: #c5df9c;
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 42px;
+  margin-top: 14px;
+}
+.help {
+  color: #b1c0b0;
+  font-size: 13px;
+  line-height: 1.7;
+  margin-top: 14px;
+}
+footer {
+  text-align: center;
+  color: #849686;
+  font-size: 12px;
+  padding: 15px;
+}
+@media(max-width:700px) {
+  .layout { grid-template-columns: 1fr; }
+  header { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>☢ NUCLEAR SURVIVAL</h1>
+  <span>PHIÊN BẢN THỬ NGHIỆM 0.1</span>
+</header>
+
+<main>
+<div class="layout">
+  <section class="game">
+    <canvas id="game" width="900" height="560"></canvas>
+  </section>
+
+  <aside class="panel">
+    <h2>🎒 Trạng thái</h2>
+
+    <div class="stat">
+      <small>❤️ Sức khỏe</small>
+      <strong id="health">100</strong>
+    </div>
+    <div class="stat">
+      <small>🍗 Thức ăn</small>
+      <strong id="food">0</strong>
+    </div>
+    <div class="stat">
+      <small>🪵 Gỗ</small>
+      <strong id="wood">0</strong>
+    </div>
+    <div class="stat">
+      <small>🪨 Đá</small>
+      <strong id="stone">0</strong>
+    </div>
+    <div class="stat">
+      <small>⏱ Thời gian</small>
+      <strong id="time">00:00</strong>
+    </div>
+
+    <button id="build">🏠 Xây căn cứ</button>
+    <button class="secondary" id="eat">🍎 Ăn thức ăn</button>
+
+    <div id="message">
+      Chào mừng đến vùng sinh tồn! Hãy tìm tài nguyên.
+    </div>
+
+    <div class="help">
+      <b>Điều khiển</b><br>
+      W A S D: Di chuyển<br>
+      ↑ ↓ ← →: Di chuyển<br>
+      E: Thu thập tài nguyên<br><br>
+      <b>Nhiệm vụ</b><br>
+      Thu thập 12 gỗ và 8 đá để xây căn cứ.
+    </div>
+  </aside>
+</div>
+<footer>Nuclear Survival · Game thử nghiệm chơi đơn</footer>
+</main>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const WORLD = { width: 1800, height: 1400 };
+const player = { x: 900, y: 700, speed: 220, size: 17 };
+
+const keys = {};
+const inventory = { wood: 0, stone: 0, food: 0 };
+
+let resources = [];
+let decorations = [];
+let health = 100;
+let startTime = performance.now();
+let elapsed = 0;
+let hungerTimer = 0;
+let built = false;
+let gameOver = false;
+let lastTime = performance.now();
+let message = "Hãy tìm cây gỗ, đá và thức ăn!";
+let camera = { x: 450, y: 420 };
+
+function random(min, max) {
+  return Math.random() * (max - min) + min;
+}
+
+// Tạo tài nguyên
+for (let i = 0; i < 90; i++) {
+  const types = ["wood", "stone", "food"];
+  resources.push({
+    x: random(80, WORLD.width - 80),
+    y: random(80, WORLD.height - 80),
+    type: types[Math.floor(Math.random() * types.length)]
+  });
+}
+
+for (let i = 0; i < 180; i++) {
+  decorations.push({
+    x: random(0, WORLD.width),
+    y: random(0, WORLD.height),
+    size: random(2, 5)
+  });
+}
+
+function say(text) {
+  message = text;
+  document.getElementById("message").textContent = text;
+}
+
+function updateUI() {
+  document.getElementById("health").textContent = Math.ceil(health);
+  document.getElementById("food").textContent = inventory.food;
+  document.getElementById("wood").textContent = inventory.wood;
+  document.getElementById("stone").textContent = inventory.stone;
+
+  const seconds = Math.floor(elapsed);
+  const minutes = Math.floor(seconds / 60);
+  document.getElementById("time").textContent =
+    String(minutes).padStart(2, "0") + ":" +
+    String(seconds % 60).padStart(2, "0");
+}
+
+function gather() {
+  if (gameOver) return;
+
+  let nearest = null;
+  let minDistance = 65;
+
+  for (const r of resources) {
+    const d = Math.hypot(r.x - player.x, r.y - player.y);
+    if (d < minDistance) {
+      minDistance = d;
+      nearest = r;
+    }
+  }
+
+  if (!nearest) {
+    say("Chưa có tài nguyên gần đây. Hãy di chuyển đến một vật phẩm!");
+    return;
+  }
+
+  if (nearest.type === "wood") {
+    inventory.wood += 1;
+    say("Bạn đã thu thập được 1 gỗ!");
+  } else if (nearest.type === "stone") {
+    inventory.stone += 1;
+    say("Bạn đã thu thập được 1 đá!");
+  } else {
+    inventory.food += 1;
+    say("Bạn đã tìm được thức ăn!");
+  }
+
+  resources.splice(resources.indexOf(nearest), 1);
+  updateUI();
+}
+
+function buildBase() {
+  if (gameOver) return;
+
+  if (built) {
+    say("Bạn đã có một căn cứ rồi!");
+    return;
+  }
+
+  if (inventory.wood >= 12 && inventory.stone >= 8) {
+    inventory.wood -= 12;
+    inventory.stone -= 8;
+    built = true;
+    say("🎉 Tuyệt vời! Bạn đã xây dựng căn cứ thành công!");
+    updateUI();
+  } else {
+    say("Bạn cần 12 gỗ và 8 đá để xây căn cứ.");
+  }
+}
+
+function eatFood() {
+  if (gameOver) return;
+
+  if (inventory.food > 0) {
+    inventory.food--;
+    health = Math.min(100, health + 20);
+    say("Bạn đã ăn và hồi phục sức khỏe!");
+    updateUI();
+  } else {
+    say("Bạn chưa có thức ăn. Hãy đi tìm táo!");
+  }
+}
+
+document.getElementById("build").addEventListener("click", buildBase);
+document.getElementById("eat").addEventListener("click", eatFood);
+
+window.addEventListener("keydown", e => {
+  const key = e.key.toLowerCase();
+
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+    e.preventDefault();
+  }
+
+  if (!keys[key] && key === "e") gather();
+  keys[key] = true;
+});
+
+window.addEventListener("keyup", e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function drawGround() {
+  ctx.fillStyle = "#304d35";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (const d of decorations) {
+    const x = d.x - camera.x;
+    const y = d.y - camera.y;
+
+    if (x < -10 || y < -10 ||
+        x > canvas.width + 10 || y > canvas.height + 10) continue;
+
+    ctx.fillStyle = "#476a42";
+    ctx.beginPath();
+    ctx.arc(x, y, d.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = "rgba(180,220,150,0.08)";
+  ctx.lineWidth = 1;
+
+  const grid = 60;
+  for (let x = -camera.x % grid; x < canvas.width; x += grid) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, canvas.height);
+    ctx.stroke();
+  }
+
+  for (let y = -camera.y % grid; y < canvas.height; y += grid) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+}
+
+function drawResources() {
+  for (const r of resources) {
+    const x = r.x - camera.x;
+    const y = r.y - camera.y;
+
+    if (x < -35 || y < -35 ||
+        x > canvas.width + 35 || y > canvas.height + 35) continue;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 20, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(0,0,0,0.22)";
+    ctx.fill();
+
+    ctx.font = "25px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const icon = r.type === "wood" ? "🌲" :
+                 r.type === "stone" ? "🪨" : "🍎";
+    ctx.fillText(icon, x, y);
+  }
+}
+
+function drawPlayer() {
+  const x = player.x - camera.x;
+  const y = player.y - camera.y;
+
+  ctx.beginPath();
+  ctx.ellipse(x, y + 13, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.25)";
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(x, y, player.size, 0, Math.PI * 2);
+  ctx.fillStyle = "#6bd0ed";
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "#e5fbff";
+  ctx.stroke();
+
+  ctx.fillStyle = "#102b34";
+  ctx.beginPath();
+  ctx.arc(x - 5, y - 2, 2, 0, Math.PI * 2);
+  ctx.arc(x + 5, y - 2, 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.font = "bold 12px Arial";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "white";
+  ctx.fillText("YOU", x, y - 27);
+}
+
+function drawBase() {
+  if (!built) return;
+
+  const x = 900 - camera.x;
+  const y = 700 - camera.y;
+
+  ctx.fillStyle = "#846442";
+  ctx.fillRect(x - 42, y - 34, 84, 68);
+
+  ctx.fillStyle = "#b58c55";
+  ctx.beginPath();
+  ctx.moveTo(x - 50, y - 32);
+  ctx.lineTo(x, y - 70);
+  ctx.lineTo(x + 50, y - 32);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#503c2a";
+  ctx.fillRect(x - 10, y + 3, 20, 31);
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 13px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("CĂN CỨ", x, y - 82);
+}
+
+function render() {
+  drawGround();
+  drawBase();
+  drawResources();
+  drawPlayer();
+
+  // Hiện gợi ý khi gần tài nguyên
+  const nearby = resources.some(r =>
+    Math.hypot(r.x - player.x, r.y - player.y) < 65
+  );
+
+  if (nearby) {
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(10, canvas.height - 40, 200, 28);
+    ctx.fillStyle = "white";
+    ctx.font = "14px Arial";
+    ctx.textAlign = "left";
+    ctx.fillText("Nhấn E để thu thập", 20, canvas.height - 21);
+  }
+
+  if (gameOver) {
+    ctx.fillStyle = "rgba(5,12,8,0.8)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e8f0e8";
+    ctx.font = "bold 34px Arial";
+    ctx.fillText("KẾT THÚC LƯỢT CHƠI", canvas.width / 2, 245);
+    ctx.font = "17px Arial";
+    ctx.fillText("Tải lại trang để chơi lại.", canvas.width / 2, 290);
+  }
+}
+
+function update(dt) {
+  if (gameOver) return;
+
+  let dx = 0;
+  let dy = 0;
+
+  if (keys["w"] || keys["arrowup"]) dy--;
+  if (keys["s"] || keys["arrowdown"]) dy++;
+  if (keys["a"] || keys["arrowleft"]) dx--;
+  if (keys["d"] || keys["arrowright"]) dx++;
+
+  if (dx && dy) {
+    dx *= Math.SQRT1_2;
+    dy *= Math.SQRT1_2;
+  }
+
+  player.x += dx * player.speed * dt;
+  player.y += dy * player.speed * dt;
+
+  player.x = Math.max(20, Math.min(WORLD.width - 20, player.x));
+  player.y = Math.max(20, Math.min(WORLD.height - 20, player.y));
+
+  camera.x = Math.max(0, Math.min(WORLD.width - canvas.width,
+    player.x - canvas.width / 2));
+  camera.y = Math.max(0, Math.min(WORLD.height - canvas.height,
+    player.y - canvas.height / 2));
+
+  elapsed += dt;
+  hungerTimer += dt;
+
+  if (hungerTimer >= 15) {
+    hungerTimer = 0;
+    if (health > 0) health = Math.max(0, health - 1);
+    updateUI();
+  }
+
+  if (health <= 0) {
+    gameOver = true;
+    say("Bạn đã hết sức khỏe. Hãy thử lại nhé!");
+  }
+}
+
+function loop(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.04);
+  lastTime = now;
+
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+updateUI();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
