@@ -6,502 +6,780 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Nuclear Survival</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #101914;
-  color: #e8f0e8;
-  font-family: Arial, sans-serif;
+:root{--green:#b9e77a;--panel:rgba(15,27,19,.94);--line:#607b51;--text:#edf4e8}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a13;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 13px;font-weight:700}
+button:disabled{opacity:.42;cursor:not-allowed}
+
+/* MAIN MENU */
+#menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;text-align:center;overflow:hidden;isolation:isolate;background:#101b13}
+#menuBg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#menu:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 20%,rgba(3,10,5,.4) 100%),linear-gradient(0deg,rgba(3,10,5,.48),transparent 48%,rgba(3,10,5,.12))}
+.menu-content{position:relative;z-index:2;width:min(560px,92vw);padding:35px 20px;animation:menuAppear .8s ease-out both}
+.logo{margin:0;color:#d1f49a;font-size:clamp(38px,7vw,72px);font-weight:950;line-height:1.02;letter-spacing:-2px;text-shadow:0 5px 18px #13210f,0 0 32px rgba(171,225,111,.35);animation:logoGlow 3.4s ease-in-out infinite}
+.subtitle{margin:19px 0 46px;letter-spacing:5px;font-size:12px;color:#d3dfc6;text-shadow:0 2px 8px #000}
+#play{position:relative;isolation:isolate;overflow:hidden;width:min(285px,86%);padding:18px 22px;color:#172414;font-size:23px;letter-spacing:2px;background:linear-gradient(180deg,#d2f59a,#9dce62);border:1px solid #edffd0;border-radius:10px;box-shadow:0 6px 0 #54773a,0 10px 28px rgba(0,0,0,.5);animation:playPulse 2s ease-in-out infinite;transition:transform .18s,filter .18s,box-shadow .18s}
+#play:before{content:"";position:absolute;top:-60%;left:-90%;width:42%;height:230%;z-index:-1;transform:rotate(24deg);background:rgba(255,255,255,.72);animation:playShine 3.2s ease-in-out infinite}
+#play:hover{transform:translateY(-4px) scale(1.045);filter:brightness(1.15)}
+#play:active{transform:translateY(2px) scale(.96);filter:brightness(1.2);box-shadow:0 2px 0 #54773a,0 5px 18px rgba(0,0,0,.5);animation:none}
+.menu-help{margin-top:30px;color:#d3dfc6;text-shadow:0 2px 8px #000;font-size:12px;line-height:2;letter-spacing:.5px}
+#version{position:absolute;z-index:2;bottom:17px;color:#b6c7a9;font-size:11px;letter-spacing:2px;text-shadow:0 2px 8px #000}
+#menu.leaving .menu-content{animation:menuExit .42s ease-in forwards}
+#menu.leaving:after{background:rgba(0,0,0,.5);transition:background .4s}
+@keyframes menuAppear{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes menuExit{to{opacity:0;transform:translateY(-14px) scale(1.04)}}
+@keyframes logoGlow{0%,100%{filter:drop-shadow(0 0 5px rgba(185,231,122,.15))}50%{filter:drop-shadow(0 0 17px rgba(185,231,122,.65))}}
+@keyframes playPulse{0%,100%{box-shadow:0 6px 0 #54773a,0 0 13px rgba(165,220,100,.3)}50%{box-shadow:0 6px 0 #54773a,0 0 28px rgba(185,237,120,.75),0 0 52px rgba(138,198,92,.25)}}
+@keyframes playShine{0%,55%{left:-90%}100%{left:150%}}
+
+/* GAME VIEW */
+#gameScreen{position:fixed;inset:0;background:#36543a}
+#game{display:block;width:100%;height:100%;background:#36543a}
+#topbar{position:absolute;top:12px;left:12px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 250px);z-index:4}
+.uiButton{background:rgba(17,33,22,.91);color:#f0f5e9;border:1px solid #708764;box-shadow:0 3px 12px #0005}
+.uiButton:hover{background:#405b3a}
+#hud{position:absolute;right:13px;top:13px;width:218px;padding:13px;background:var(--panel);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(8px);box-shadow:0 8px 28px #0005;z-index:3}
+#hud h3{margin:0 0 10px;color:var(--green);font-size:16px}
+.stat{display:flex;justify-content:space-between;gap:8px;background:#293e2c;padding:8px 9px;border-radius:7px;margin:6px 0;font-size:12px;color:#dce9d3}
+.stat b{color:#e6f5d0}
+.health-label{display:flex;justify-content:space-between;font-size:12px;color:#dce9d3;margin-top:8px}
+.health-track{height:11px;background:#4b3430;border:1px solid #79504a;border-radius:20px;overflow:hidden;margin:6px 0 9px;box-shadow:inset 0 1px 3px #0008}
+#healthBar{height:100%;width:100%;border-radius:20px;background:linear-gradient(90deg,#4aaf58,#a5df65);transition:width .25s,background .25s}
+#healthBar.low{background:linear-gradient(90deg,#ba3939,#f18c50)}
+.hudBtn{width:100%;margin-top:7px;background:#a9d970;color:#172414}
+.hudBtn.secondary{background:#405b43;color:white}
+#craftStatus{font-size:11px;color:#c4d6b7;margin:10px 0 3px;line-height:1.4}
+#help{position:absolute;left:13px;bottom:86px;background:rgba(17,33,22,.88);border:1px solid #617956;border-radius:9px;padding:10px 13px;font-size:12px;line-height:1.8;color:#e3efdc;pointer-events:none;box-shadow:0 5px 16px #0004;z-index:2}
+#toast{position:absolute;top:83px;left:50%;transform:translateX(-50%);max-width:80vw;background:#142219ee;border:1px solid #a5c879;border-radius:9px;padding:11px 16px;color:#eff9e6;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:0 5px 20px #0005;z-index:8}
+#toast.show{opacity:1}
+#hotbar{position:absolute;bottom:13px;left:50%;transform:translateX(-50%);display:flex;gap:5px;padding:6px;background:rgba(13,24,16,.9);border:1px solid #6e875b;border-radius:11px;box-shadow:0 5px 20px #0006;z-index:5}
+.hotSlot{width:58px;height:57px;position:relative;border:1px solid #647858;border-radius:7px;background:linear-gradient(145deg,#334a34,#1c2d20);color:white;padding:4px;display:grid;place-items:center}
+.hotSlot.active{border:2px solid #d0f394;background:#49633b;box-shadow:0 0 12px #b8e87966}
+.hotSlot .hotIcon{font-size:22px;line-height:1}
+.hotSlot .hotCount{position:absolute;right:4px;bottom:2px;font-size:10px;color:#fff}
+.hotSlot .hotKey{position:absolute;top:2px;left:4px;font-size:9px;color:#c8d9bd}
+
+/* INVENTORY / CRAFT / STORAGE */
+#panelLayer{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.68);display:grid;place-items:center;padding:15px;backdrop-filter:blur(3px)}
+#panel{width:min(680px,96vw);max-height:86vh;overflow:auto;background:linear-gradient(145deg,#1b3021,#132319);border:1px solid #718c5c;border-radius:14px;box-shadow:0 15px 60px #000;padding:18px;animation:panelIn .18s ease-out}
+@keyframes panelIn{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+#panelHeader{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #445c40;padding-bottom:12px;margin-bottom:13px}
+#panelTitle{font-size:20px;font-weight:bold;color:#c5ed8b}
+#closePanel{background:#354a38;color:white}
+#panelContent{line-height:1.5}
+.inventoryLayout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(190px,.85fr);gap:12px;align-items:start}
+.inventorySlots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.invSlot{position:relative;min-width:0;min-height:88px;padding:8px 5px;background:linear-gradient(145deg,#304632,#1d3022);border:1px solid #536e4c;border-radius:9px;color:#edf4e8;text-align:center}
+.invSlot:hover{border-color:#c4ea8b;background:#3b5738}
+.invSlot.selected{outline:2px solid #c7ef86;background:#405d38;box-shadow:0 0 0 3px #9acb5633}
+.invIcon{display:block;font-size:25px;line-height:1.35}
+.invName{display:block;overflow-wrap:anywhere;font-size:10px;color:#dce9d4}
+.invCount{position:absolute;right:5px;top:4px;background:#101a12dd;border-radius:10px;padding:2px 6px;font-size:11px;color:#fff}
+.itemDetail{background:#243729;border:1px solid #59744e;border-radius:10px;padding:13px;min-height:180px}
+.itemDetail h3{margin:0 0 7px;color:#d3efa5;font-size:17px}
+.itemDetail p{margin:6px 0;color:#bdcdb5;font-size:12px;line-height:1.5}
+.actionRow{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.actionRow button{flex:1 1 105px;background:#a9d970;color:#172414}
+.actionRow button.alt{background:#405b43;color:#fff}
+.actionRow button:disabled{opacity:.4}
+.itemGrid,.recipeList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.itemCard,.recipe{background:#293b2c;border:1px solid #425c40;border-radius:9px;padding:12px}
+.itemCard strong,.recipe strong{color:#dbefc0}
+.itemCard small,.recipe small{display:block;color:#b4c5aa;margin-top:5px}
+.recipe button,.itemCard button{margin-top:10px;background:#a9d970;color:#162315;width:100%}
+.cost{color:#c5daae;font-size:12px;margin-top:8px}
+.panelNote{color:#b5c9aa;font-size:13px;margin-bottom:12px}
+.storageColumns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.storageBox{background:#203326;border:1px solid #4b6645;border-radius:10px;padding:10px;min-width:0}
+.storageBox h3{margin:0 0 9px;color:#c9e99c;font-size:14px}
+.storageSlot{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:5px 0;padding:8px;background:#2e4331;color:#edf4e8;border:1px solid transparent;text-align:left;font-size:12px}
+.storageSlot.selected{border-color:#c7ef86;background:#405d38}
+.storageActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.storageActions button{background:#a9d970;color:#142312}
+#miniMap{width:100%;height:auto;background:#304d35;border:1px solid #607a50;border-radius:8px}
+
+@media(max-width:650px){
+ #hud{width:158px;right:7px;top:7px;padding:8px}
+ #hud h3{font-size:14px}.stat{font-size:10px;padding:6px}.health-label{font-size:10px}
+ #topbar{top:7px;left:7px;max-width:calc(100% - 170px)}#topbar button{font-size:10px;padding:7px}
+ #help{font-size:10px;left:7px;bottom:75px}
+ .itemGrid,.recipeList{grid-template-columns:1fr}.inventoryLayout{grid-template-columns:1fr}.storageColumns{grid-template-columns:1fr}
+ #hotbar{bottom:7px;gap:3px;padding:4px}.hotSlot{width:47px;height:48px}.invSlot{min-height:74px}
 }
-header {
-  padding: 16px 22px;
-  background: #18251e;
-  border-bottom: 1px solid #354a39;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-h1 { margin: 0; font-size: 21px; color: #b9e77a; }
-header span { color: #aab9a9; font-size: 12px; }
-main {
-  width: min(1180px, 96%);
-  margin: 20px auto;
-}
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 15px;
-}
-.game {
-  background: #1c2b20;
-  border: 1px solid #405744;
-  border-radius: 12px;
-  padding: 10px;
-  min-width: 0;
-}
-canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 7px;
-  background: #304d35;
-}
-.panel {
-  background: #1b2921;
-  border: 1px solid #405744;
-  border-radius: 12px;
-  padding: 15px;
-}
-.panel h2 { font-size: 16px; margin: 0 0 14px; }
-.stat {
-  background: #26392b;
-  border-radius: 8px;
-  padding: 10px;
-  margin-bottom: 9px;
-}
-.stat small { color: #b5c6b3; }
-.stat strong { float: right; }
-button {
-  width: 100%;
-  border: 0;
-  border-radius: 8px;
-  padding: 12px;
-  background: #a3ce62;
-  color: #152113;
-  font-size: 14px;
-  font-weight: bold;
-  cursor: pointer;
-  margin-top: 9px;
-}
-button:hover { background: #c1e889; }
-button.secondary { background: #405b46; color: white; }
-#message {
-  color: #c5df9c;
-  font-size: 13px;
-  line-height: 1.5;
-  min-height: 42px;
-  margin-top: 14px;
-}
-.help {
-  color: #b1c0b0;
-  font-size: 13px;
-  line-height: 1.7;
-  margin-top: 14px;
-}
-footer {
-  text-align: center;
-  color: #849686;
-  font-size: 12px;
-  padding: 15px;
-}
-@media(max-width:700px) {
-  .layout { grid-template-columns: 1fr; }
-  header { align-items: flex-start; flex-direction: column; }
-}
+@media(prefers-reduced-motion:reduce){.logo,#play,#play:before{animation:none}*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>☢ NUCLEAR SURVIVAL</h1>
-  <span>PHIÊN BẢN THỬ NGHIỆM 0.1</span>
-</header>
 
-<main>
-<div class="layout">
-  <section class="game">
-    <canvas id="game" width="900" height="560"></canvas>
-  </section>
-
-  <aside class="panel">
-    <h2>🎒 Trạng thái</h2>
-
-    <div class="stat">
-      <small>❤️ Sức khỏe</small>
-      <strong id="health">100</strong>
-    </div>
-    <div class="stat">
-      <small>🍗 Thức ăn</small>
-      <strong id="food">0</strong>
-    </div>
-    <div class="stat">
-      <small>🪵 Gỗ</small>
-      <strong id="wood">0</strong>
-    </div>
-    <div class="stat">
-      <small>🪨 Đá</small>
-      <strong id="stone">0</strong>
-    </div>
-    <div class="stat">
-      <small>⏱ Thời gian</small>
-      <strong id="time">00:00</strong>
-    </div>
-
-    <button id="build">🏠 Xây căn cứ</button>
-    <button class="secondary" id="eat">🍎 Ăn thức ăn</button>
-
-    <div id="message">
-      Chào mừng đến vùng sinh tồn! Hãy tìm tài nguyên.
-    </div>
-
-    <div class="help">
-      <b>Điều khiển</b><br>
-      W A S D: Di chuyển<br>
-      ↑ ↓ ← →: Di chuyển<br>
-      E: Thu thập tài nguyên<br><br>
-      <b>Nhiệm vụ</b><br>
-      Thu thập 12 gỗ và 8 đá để xây căn cứ.
-    </div>
-  </aside>
+<!-- MAIN MENU -->
+<div id="menu">
+ <canvas id="menuBg" aria-hidden="true"></canvas>
+ <div class="menu-content">
+  <h1 class="logo">☢ NUCLEAR<br>SURVIVAL</h1>
+  <div class="subtitle">SURVIVE · EXPLORE · BUILD</div>
+  <button id="play">▶ PLAY</button>
+  <div class="menu-help">WASD — DI CHUYỂN<br>E — TƯƠNG TÁC<br>I — KHO ĐỒ &nbsp; C — CHẾ TẠO &nbsp; M — BẢN ĐỒ</div>
+ </div>
+ <div id="version">EARLY ACCESS · VERSION 0.6</div>
 </div>
-<footer>Nuclear Survival · Game thử nghiệm chơi đơn</footer>
-</main>
+
+<!-- GAME -->
+<div id="gameScreen" hidden>
+ <canvas id="game"></canvas>
+ <div id="topbar">
+  <button class="uiButton" id="invBtn">🎒 Kho đồ (I)</button>
+  <button class="uiButton" id="craftBtn">🔨 Chế tạo (C)</button>
+  <button class="uiButton" id="mapBtn">🗺 Bản đồ (M)</button>
+  <button class="uiButton" id="fullBtn">⛶ Toàn màn hình</button>
+ </div>
+ <aside id="hud">
+  <h3>☢ SINH TỒN</h3>
+  <div class="health-label"><span>❤️ Sức khỏe</span><b id="healthText">100 / 100</b></div>
+  <div class="health-track"><div id="healthBar"></div></div>
+  <div class="stat"><span>🪵 Gỗ</span><b id="wood">5</b></div>
+  <div class="stat"><span>🪨 Đá</span><b id="stone">2</b></div>
+  <div class="stat"><span>🌿 Sợi</span><b id="fiber">3</b></div>
+  <div class="stat"><span>🍓 Quả mọng</span><b id="berries">3</b></div>
+  <div class="stat"><span>⏱ Thời gian</span><b id="time">00:00</b></div>
+  <div id="craftStatus">🔨 Bàn chế tạo ở gần điểm xuất phát.</div>
+  <button class="hudBtn" id="buildBtn">🏕 Đặt vật phẩm</button>
+  <button class="hudBtn secondary" id="eatBtn">🍓 Ăn quả mọng</button>
+ </aside>
+ <div id="help"><b>ĐIỀU KHIỂN</b><br>WASD / phím mũi tên: Di chuyển<br>E: Thu thập / tương tác<br>I: Kho đồ · C: Chế tạo · M: Bản đồ<br>1–5: Chọn ô nhanh</div>
+ <div id="hotbar" aria-label="Thanh vật phẩm nhanh"></div>
+ <div id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<!-- MODAL -->
+<div id="panelLayer" hidden>
+ <section id="panel">
+  <div id="panelHeader"><div id="panelTitle">KHO ĐỒ</div><button id="closePanel">✕ Đóng</button></div>
+  <div id="panelContent"></div>
+ </section>
+</div>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+"use strict";
 
-const WORLD = { width: 1800, height: 1400 };
-const player = { x: 900, y: 700, speed: 220, size: 17 };
+/* SHARED ELEMENTS */
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+const menu=document.getElementById("menu"),gameScreen=document.getElementById("gameScreen");
+const menuCanvas=document.getElementById("menuBg"),menuCtx=menuCanvas.getContext("2d");
+const panelLayer=document.getElementById("panelLayer"),panelTitle=document.getElementById("panelTitle"),panelContent=document.getElementById("panelContent");
 
-const keys = {};
-const inventory = { wood: 0, stone: 0, food: 0 };
+/* GAME DATA */
+const WORLD={w:2600,h:1900},spawn={x:1250,y:930};
+const player={x:spawn.x,y:spawn.y,speed:230,faceX:0,faceY:1,walk:0,actionTimer:0};
+const items={wood:5,stone:2,fiber:3,berries:3,tentKit:0,chestKit:0,fireKit:0,lampKit:0};
+const storage={wood:0,stone:0,fiber:0,berries:0,tentKit:0,chestKit:0,fireKit:0,lampKit:0};
+const names={wood:"Gỗ",stone:"Đá",fiber:"Sợi",berries:"Quả mọng",tentKit:"Bộ lều",chestKit:"Bộ hòm đồ",fireKit:"Bộ bếp lửa",lampKit:"Bộ đèn"};
+const icons={wood:"🪵",stone:"🪨",fiber:"🧵",berries:"🍓",tentKit:"🏕️",chestKit:"📦",fireKit:"🔥",lampKit:"🏮"};
+const descriptions={wood:"Gỗ dùng để chế tạo công trình.",stone:"Đá dùng để xây dựng và chế tạo.",fiber:"Sợi thực vật dùng để làm đồ.",berries:"Quả mọng có thể ăn để hồi phục.",tentKit:"Bộ lều đã chế tạo, có thể đặt xuống đất.",chestKit:"Bộ hòm đồ để cất và lấy vật phẩm.",fireKit:"Bộ bếp lửa cho khu cắm trại.",lampKit:"Đèn gỗ giúp đánh dấu nơi trú ẩn."};
+const itemKeys=["wood","stone","fiber","berries","tentKit","chestKit","fireKit","lampKit"];
+const materialKeys=["wood","stone","fiber","berries"];
+const hotbarKeys=["wood","stone","fiber","berries","tentKit"];
+const recipes=[
+ {id:"tent",name:"Lều trú",desc:"Một nơi nghỉ ngơi trong rừng.",kit:"tentKit",cost:{wood:8,fiber:5},icon:"🏕️"},
+ {id:"chest",name:"Hòm đồ",desc:"Cất nguyên liệu để dành.",kit:"chestKit",cost:{wood:6,stone:2},icon:"📦"},
+ {id:"fire",name:"Bếp lửa",desc:"Góc lửa ấm áp tại căn cứ.",kit:"fireKit",cost:{wood:4,stone:3},icon:"🔥"},
+ {id:"lamp",name:"Đèn gỗ",desc:"Chiếu sáng khu vực xung quanh.",kit:"lampKit",cost:{wood:2,fiber:3},icon:"🏮"}
+];
+const ponds=[{x:520,y:460,rx:200,ry:125},{x:2070,y:1340,rx:240,ry:145},{x:1850,y:350,rx:120,ry:80}];
+const bench={x:spawn.x+105,y:spawn.y+12};
+let resources=[],animals=[],decorations=[],structures=[],particles=[];
+let selectedItem="wood",equippedItem=null,chestSelectedItem="wood";
+let camera={x:0,y:0},health=100,elapsed=0,hungerTimer=0;
+let started=false,gameOver=false,activePanel="",toastTimer=null,lastGameFrame=0;
+let gameW=innerWidth,gameH=innerHeight,dpr=Math.min(devicePixelRatio||1,2);
+const keys={};
 
-let resources = [];
-let decorations = [];
-let health = 100;
-let startTime = performance.now();
-let elapsed = 0;
-let hungerTimer = 0;
-let built = false;
-let gameOver = false;
-let lastTime = performance.now();
-let message = "Hãy tìm cây gỗ, đá và thức ăn!";
-let camera = { x: 450, y: 420 };
-
-function random(min, max) {
-  return Math.random() * (max - min) + min;
+function rand(a,b){return Math.random()*(b-a)+a}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function inPond(x,y){return ponds.some(p=>((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2<1)}
+function randomPoint(){
+ for(let i=0;i<120;i++){
+  const x=rand(50,WORLD.w-50),y=rand(50,WORLD.h-50);
+  if(!inPond(x,y)&&Math.hypot(x-spawn.x,y-spawn.y)>180)return{x,y};
+ }
+ return{x:rand(100,WORLD.w-100),y:rand(100,WORLD.h-100)};
 }
-
-// Tạo tài nguyên
-for (let i = 0; i < 90; i++) {
-  const types = ["wood", "stone", "food"];
-  resources.push({
-    x: random(80, WORLD.width - 80),
-    y: random(80, WORLD.height - 80),
-    type: types[Math.floor(Math.random() * types.length)]
-  });
+function makeWorld(){
+ for(let i=0;i<115;i++)resources.push({...randomPoint(),type:"tree"});
+ for(let i=0;i<65;i++)resources.push({...randomPoint(),type:"rock"});
+ for(let i=0;i<55;i++)resources.push({...randomPoint(),type:"bush"});
+ for(let i=0;i<24;i++){
+  const p=randomPoint();
+  animals.push({...p,type:i%3===0?"deer":"rabbit",tx:p.x,ty:p.y,timer:rand(1,5),phase:rand(0,7),speed:i%3===0?34:22});
+ }
+ for(let i=0;i<420;i++)decorations.push({...randomPoint(),type:i%3,size:rand(2,5)});
+ structures.push({type:"bench",x:bench.x,y:bench.y});
 }
+makeWorld();
 
-for (let i = 0; i < 180; i++) {
-  decorations.push({
-    x: random(0, WORLD.width),
-    y: random(0, WORLD.height),
-    size: random(2, 5)
-  });
+/* CANVAS SIZING */
+function resizeGame(){
+ dpr=Math.min(window.devicePixelRatio||1,2);
+ gameW=innerWidth;gameH=innerHeight;
+ canvas.width=Math.round(gameW*dpr);canvas.height=Math.round(gameH*dpr);
+ canvas.style.width=gameW+"px";canvas.style.height=gameH+"px";
+ ctx.setTransform(dpr,0,0,dpr,0,0);
 }
+window.addEventListener("resize",()=>{resizeGame();resizeMenuCanvas()});
+resizeGame();
 
-function say(text) {
-  message = text;
-  document.getElementById("message").textContent = text;
+/* ANIMATED MAIN MENU */
+let menuW=innerWidth,menuH=innerHeight,menuDpr=Math.min(devicePixelRatio||1,1.5),menuLast=0;
+const menuDust=[];
+function resizeMenuCanvas(){
+ menuW=innerWidth;menuH=innerHeight;menuDpr=Math.min(devicePixelRatio||1,1.5);
+ menuCanvas.width=Math.round(menuW*menuDpr);menuCanvas.height=Math.round(menuH*menuDpr);
+ menuCanvas.style.width=menuW+"px";menuCanvas.style.height=menuH+"px";
+ menuCtx.setTransform(menuDpr,0,0,menuDpr,0,0);
 }
-
-function updateUI() {
-  document.getElementById("health").textContent = Math.ceil(health);
-  document.getElementById("food").textContent = inventory.food;
-  document.getElementById("wood").textContent = inventory.wood;
-  document.getElementById("stone").textContent = inventory.stone;
-
-  const seconds = Math.floor(elapsed);
-  const minutes = Math.floor(seconds / 60);
-  document.getElementById("time").textContent =
-    String(minutes).padStart(2, "0") + ":" +
-    String(seconds % 60).padStart(2, "0");
+resizeMenuCanvas();
+for(let i=0;i<95;i++)menuDust.push({x:Math.random()*menuW,y:Math.random()*menuH,size:rand(.6,2.7),speed:rand(5,17),phase:rand(0,6.28),alpha:rand(.2,.75)});
+function drawMenuTree(x,y,size,t){
+ const c=menuCtx,sway=Math.sin(t*.55+x*.012)*size*.018;
+ c.fillStyle="#101c13";c.fillRect(x-size*.07+sway,y-size*.28,size*.14,size*.31);
+ c.fillStyle="#14281a";
+ c.beginPath();c.moveTo(x+sway,y-size);c.lineTo(x-size*.44+sway,y-size*.32);c.lineTo(x+size*.44+sway,y-size*.32);c.closePath();c.fill();
+ c.beginPath();c.moveTo(x+sway,y-size*.73);c.lineTo(x-size*.57+sway,y);c.lineTo(x+size*.57+sway,y);c.closePath();c.fill();
+ c.strokeStyle="rgba(120,157,86,.14)";c.lineWidth=2;c.beginPath();c.moveTo(x+sway,y-size*.45);c.lineTo(x+sway,y-size*.15);c.stroke();
 }
-
-function gather() {
-  if (gameOver) return;
-
-  let nearest = null;
-  let minDistance = 65;
-
-  for (const r of resources) {
-    const d = Math.hypot(r.x - player.x, r.y - player.y);
-    if (d < minDistance) {
-      minDistance = d;
-      nearest = r;
-    }
-  }
-
-  if (!nearest) {
-    say("Chưa có tài nguyên gần đây. Hãy di chuyển đến một vật phẩm!");
-    return;
-  }
-
-  if (nearest.type === "wood") {
-    inventory.wood += 1;
-    say("Bạn đã thu thập được 1 gỗ!");
-  } else if (nearest.type === "stone") {
-    inventory.stone += 1;
-    say("Bạn đã thu thập được 1 đá!");
-  } else {
-    inventory.food += 1;
-    say("Bạn đã tìm được thức ăn!");
-  }
-
-  resources.splice(resources.indexOf(nearest), 1);
-  updateUI();
+function drawMenuForest(t){
+ const c=menuCtx,w=menuW,h=menuH;
+ const sky=c.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,"#122b28");sky.addColorStop(.52,"#3b5637");sky.addColorStop(1,"#101a12");
+ c.fillStyle=sky;c.fillRect(0,0,w,h);
+ const glow=c.createRadialGradient(w*.5,h*.47,8,w*.5,h*.47,h*.75);
+ glow.addColorStop(0,"rgba(181,222,123,.32)");glow.addColorStop(1,"rgba(20,35,20,0)");
+ c.fillStyle=glow;c.fillRect(0,0,w,h);
+ c.fillStyle="#203b2b";c.beginPath();c.moveTo(0,h*.72);c.lineTo(w*.16,h*.43);c.lineTo(w*.34,h*.67);c.lineTo(w*.55,h*.34);c.lineTo(w*.77,h*.68);c.lineTo(w,h*.42);c.lineTo(w,h);c.lineTo(0,h);c.closePath();c.fill();
+ c.fillStyle="rgba(196,229,153,.10)";c.beginPath();c.arc(w*.5,h*.48,72+Math.sin(t*.7)*9,0,Math.PI*2);c.fill();
+ for(let x=-25;x<w+55;x+=45)drawMenuTree(x,h*.86,78+Math.sin(x*.07)*10,t);
+ for(let x=-50;x<w+90;x+=72)drawMenuTree(x,h*1.05,150+Math.sin(x*.03)*23,t);
+ for(let i=0;i<7;i++){
+  const x=((t*(10+i*3)+i*267)%(w+500))-250,y=h*(.59+i*.055);
+  const fog=c.createRadialGradient(x,y,5,x,y,245);
+  fog.addColorStop(0,"rgba(203,225,180,.105)");fog.addColorStop(1,"rgba(203,225,180,0)");
+  c.fillStyle=fog;c.beginPath();c.ellipse(x,y,245,44+i*3,0,0,Math.PI*2);c.fill();
+ }
+ const vignette=c.createRadialGradient(w*.5,h*.48,h*.13,w*.5,h*.48,h*.78);
+ vignette.addColorStop(0,"rgba(0,0,0,0)");vignette.addColorStop(1,"rgba(0,0,0,.48)");
+ c.fillStyle=vignette;c.fillRect(0,0,w,h);
 }
-
-function buildBase() {
-  if (gameOver) return;
-
-  if (built) {
-    say("Bạn đã có một căn cứ rồi!");
-    return;
-  }
-
-  if (inventory.wood >= 12 && inventory.stone >= 8) {
-    inventory.wood -= 12;
-    inventory.stone -= 8;
-    built = true;
-    say("🎉 Tuyệt vời! Bạn đã xây dựng căn cứ thành công!");
-    updateUI();
-  } else {
-    say("Bạn cần 12 gỗ và 8 đá để xây căn cứ.");
-  }
+function animateMenu(now){
+ if(menu.hidden||started)return;
+ const t=now/1000,dt=Math.min((now-(menuLast||now))/1000,.04);menuLast=now;
+ menuCtx.clearRect(0,0,menuW,menuH);drawMenuForest(t);
+ for(const p of menuDust){
+  p.y-=p.speed*dt;p.x+=Math.sin(t+p.phase)*9*dt;
+  if(p.y<-5){p.y=menuH+5;p.x=Math.random()*menuW}
+  if(p.x<0)p.x=menuW;if(p.x>menuW)p.x=0;
+  menuCtx.globalAlpha=p.alpha*(.55+Math.sin(t*2+p.phase)*.35);
+  menuCtx.fillStyle="#e0f7b1";menuCtx.beginPath();menuCtx.arc(p.x,p.y,p.size,0,Math.PI*2);menuCtx.fill();
+ }
+ menuCtx.globalAlpha=1;requestAnimationFrame(animateMenu);
 }
+requestAnimationFrame(animateMenu);
 
-function eatFood() {
-  if (gameOver) return;
-
-  if (inventory.food > 0) {
-    inventory.food--;
-    health = Math.min(100, health + 20);
-    say("Bạn đã ăn và hồi phục sức khỏe!");
-    updateUI();
-  } else {
-    say("Bạn chưa có thức ăn. Hãy đi tìm táo!");
-  }
+/* START GAME */
+async function startGame(){
+ if(started)return;
+ started=true;
+ let fullscreenRequest=null;
+ if(document.documentElement.requestFullscreen){
+  try{fullscreenRequest=document.documentElement.requestFullscreen()}catch(e){fullscreenRequest=null}
+ }
+ menu.classList.add("leaving");
+ setTimeout(()=>{
+  menu.hidden=true;gameScreen.hidden=false;resizeGame();
+  lastGameFrame=performance.now();updateUI();requestAnimationFrame(gameLoop);
+ },390);
+ if(fullscreenRequest){try{await fullscreenRequest}catch(e){console.log("Fullscreen không khả dụng:",e)}}
 }
-
-document.getElementById("build").addEventListener("click", buildBase);
-document.getElementById("eat").addEventListener("click", eatFood);
-
-window.addEventListener("keydown", e => {
-  const key = e.key.toLowerCase();
-
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
-    e.preventDefault();
-  }
-
-  if (!keys[key] && key === "e") gather();
-  keys[key] = true;
+document.getElementById("play").addEventListener("click",startGame);
+document.getElementById("fullBtn").addEventListener("click",async()=>{
+ try{
+  if(!document.fullscreenElement)await document.documentElement.requestFullscreen();
+  else await document.exitFullscreen();
+ }catch(e){showToast("Trình duyệt không cho phép toàn màn hình.")}
 });
 
-window.addEventListener("keyup", e => {
-  keys[e.key.toLowerCase()] = false;
+/* HUD */
+function showToast(text){
+ const el=document.getElementById("toast");el.textContent=text;el.classList.add("show");
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function updateUI(){
+ for(const k of materialKeys)document.getElementById(k).textContent=items[k];
+ document.getElementById("healthText").textContent=Math.ceil(health)+" / 100";
+ const bar=document.getElementById("healthBar");
+ bar.style.width=health+"%";bar.classList.toggle("low",health<=30);
+ const s=Math.floor(elapsed);
+ document.getElementById("time").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+ document.getElementById("craftStatus").textContent=distance(player,bench)<150?"✅ Đang ở gần bàn chế tạo":"🔨 Hãy quay lại bàn chế tạo.";
+ updateHotbar();
+}
+
+/* PANELS */
+function openPanel(title,html){
+ panelTitle.textContent=title;panelContent.innerHTML=html;
+ panelLayer.hidden=false;activePanel=title;
+}
+function closePanel(){panelLayer.hidden=true;activePanel=""}
+document.getElementById("closePanel").addEventListener("click",closePanel);
+panelLayer.addEventListener("click",e=>{if(e.target===panelLayer)closePanel()});
+function nearbyChest(){return structures.find(s=>s.type==="chest"&&distance(player,s)<85)}
+
+/* INVENTORY */
+function renderInventory(){
+ let html='<p class="panelNote">Bấm vào một ô để chọn vật phẩm. Chọn <b>Cầm</b> để đưa vật phẩm lên tay. Muốn cất đồ, hãy đứng cạnh hòm đồ.</p><div class="inventoryLayout"><div class="inventorySlots">';
+ for(const k of itemKeys){
+  html+=`<button type="button" class="invSlot${k===selectedItem?" selected":""}" data-action="select-item" data-id="${k}"><span class="invCount">${items[k]}</span><span class="invIcon">${icons[k]}</span><span class="invName">${names[k]}</span></button>`;
+ }
+ html+='</div>';
+ const count=items[selectedItem]||0,hasChest=!!nearbyChest();
+ const recipe=recipes.find(r=>r.kit===selectedItem),held=equippedItem===selectedItem;
+ html+=`<div class="itemDetail"><h3>${icons[selectedItem]} ${names[selectedItem]}</h3><p>${descriptions[selectedItem]}</p><p>Số lượng: <b>${count}</b></p>`;
+ if(held)html+='<p style="color:#c8ef8d">✋ Đang cầm trên tay</p>';
+ else if(equippedItem)html+=`<p>Đang cầm: ${icons[equippedItem]} ${names[equippedItem]}</p>`;
+ html+='<div class="actionRow">';
+ html+=`<button data-action="equip" data-id="${selectedItem}" ${count<=0?"disabled":""}>${held?"Đang cầm":"✋ Cầm"}</button>`;
+ if(held)html+='<button class="alt" data-action="unequip">Bỏ cầm</button>';
+ if(recipe)html+=`<button class="alt" data-action="place" data-id="${recipe.id}" ${count<=0?"disabled":""}>Đặt xuống</button>`;
+ if(count>0)html+=`<button class="alt" data-action="store-one" data-id="${selectedItem}" ${!hasChest?"disabled":""}>Cất 1</button>`;
+ if(count>0)html+=`<button class="alt" data-action="store-stack" data-id="${selectedItem}" ${!hasChest?"disabled":""}>Cất hết</button>`;
+ html+='</div>';
+ if(!hasChest)html+='<p>📦 Đến gần hòm đồ đã đặt để chuyển vật phẩm vào kho.</p>';
+ html+='</div></div>';
+ openPanel("🎒 KHO ĐỒ",html);
+}
+function openInventory(){
+ if(!items[selectedItem])selectedItem=itemKeys.find(k=>items[k]>0)||"wood";
+ renderInventory();
+}
+function equipItem(id){
+ if(!itemKeys.includes(id)||items[id]<=0){showToast("Bạn không có vật phẩm này.");return}
+ equippedItem=id;selectedItem=id;player.actionTimer=.25;
+ showToast("Đang cầm "+names[id]+".");updateUI();
+ if(activePanel==="🎒 KHO ĐỒ")renderInventory();
+}
+function unequipItem(){
+ equippedItem=null;showToast("Đã bỏ cầm vật phẩm.");updateUI();
+ if(activePanel==="🎒 KHO ĐỒ")renderInventory();
+}
+function storeItem(id,amount){
+ if(!nearbyChest()){showToast("Hãy đứng sát hòm đồ để cất vật phẩm.");return}
+ if(!itemKeys.includes(id)||items[id]<=0)return;
+ const moved=amount==="all"?items[id]:1;
+ items[id]-=moved;storage[id]+=moved;
+ if(equippedItem===id&&items[id]===0)equippedItem=null;
+ showToast(`Đã cất ${moved} ${names[id]}.`);updateUI();renderInventory();
+}
+
+/* CRAFTING */
+function canCraft(r){return Object.entries(r.cost).every(([k,v])=>items[k]>=v)}
+function craftCost(cost){return Object.entries(cost).map(([k,v])=>`${names[k]} ${v}`).join(" · ")}
+function openCraft(){
+ if(distance(player,bench)>150){showToast("Bạn cần đứng gần bàn chế tạo để làm đồ.");return}
+ let html='<p class="panelNote">Khu chế tạo · Bàn chế tạo ở gần điểm xuất phát.</p><div class="recipeList">';
+ for(const r of recipes){
+  const ok=canCraft(r);
+  html+=`<div class="recipe"><strong>${r.icon} ${r.name}</strong><small>${r.desc}</small><div class="cost">Nguyên liệu: ${craftCost(r.cost)}</div><button data-action="craft" data-id="${r.id}" ${ok?"":"disabled"}>${ok?"Chế tạo":"Thiếu nguyên liệu"}</button></div>`;
+ }
+ html+='</div>';openPanel("🔨 KHU CHẾ TẠO",html);
+}
+function craftItem(id){
+ const r=recipes.find(x=>x.id===id);
+ if(!r||distance(player,bench)>150)return;
+ if(!canCraft(r)){showToast("Chưa đủ nguyên liệu!");return}
+ for(const[k,v]of Object.entries(r.cost))items[k]-=v;
+ items[r.kit]++;selectedItem=r.kit;
+ showToast("Đã chế tạo: "+r.name);updateUI();openCraft();
+}
+function placeItem(id){
+ const r=recipes.find(x=>x.id===id);
+ if(!r||items[r.kit]<=0)return;
+ const a=Math.atan2(player.faceY,player.faceX);
+ const x=player.x+Math.cos(a)*65,y=player.y+Math.sin(a)*65;
+ if(inPond(x,y)){showToast("Không thể đặt công trình dưới nước.");return}
+ items[r.kit]--;structures.push({type:id,x,y});
+ particles.push(...makeBurst(x,y,"#d5ee9c",12));
+ showToast("Đã đặt "+r.name+"!");updateUI();
+ if(activePanel==="🎒 KHO ĐỒ")renderInventory();
+}
+
+/* CHEST STORAGE */
+function renderStorage(){
+ let html='<p class="panelNote">Chọn vật phẩm trong túi hoặc trong hòm. Có thể cất/lấy từng món hoặc cả chồng.</p><div class="storageColumns"><div class="storageBox"><h3>🎒 TÚI ĐỒ</h3>';
+ for(const k of itemKeys)html+=`<button class="storageSlot${chestSelectedItem===k?" selected":""}" data-action="chest-select" data-id="${k}"><span>${icons[k]} ${names[k]}</span><b>${items[k]}</b></button>`;
+ html+='</div><div class="storageBox"><h3>📦 HÒM ĐỒ</h3>';
+ for(const k of itemKeys)html+=`<button class="storageSlot${chestSelectedItem===k?" selected":""}" data-action="chest-select" data-id="${k}"><span>${icons[k]} ${names[k]}</span><b>${storage[k]}</b></button>`;
+ html+='</div></div>';
+ const id=chestSelectedItem;
+ html+=`<div class="itemDetail" style="margin-top:12px"><h3>${icons[id]} ${names[id]}</h3><p>Túi đồ: <b>${items[id]}</b> · Hòm đồ: <b>${storage[id]}</b></p><div class="actionRow"><button data-action="chest-store-one" data-id="${id}" ${items[id]<=0?"disabled":""}>Cất 1</button><button data-action="chest-store-all" data-id="${id}" ${items[id]<=0?"disabled":""}>Cất hết</button><button class="alt" data-action="chest-take-one" data-id="${id}" ${storage[id]<=0?"disabled":""}>Lấy 1</button><button class="alt" data-action="chest-take-all" data-id="${id}" ${storage[id]<=0?"disabled":""}>Lấy hết</button></div></div>`;
+ openPanel("📦 HÒM ĐỒ",html);
+}
+function openStorage(){
+ if(!nearbyChest()){showToast("Đến gần hòm đồ để mở.");return}
+ renderStorage();
+}
+function transferChest(id,direction,amount){
+ if(!nearbyChest()){showToast("Bạn cần đứng cạnh hòm đồ.");return}
+ if(!itemKeys.includes(id))return;
+ if(direction==="store"){
+  const n=amount==="all"?items[id]:Math.min(1,items[id]);
+  if(n<=0)return;
+  items[id]-=n;storage[id]+=n;
+  if(equippedItem===id&&items[id]===0)equippedItem=null;
+  showToast(`Đã cất ${n} ${names[id]}.`);
+ }else{
+  const n=amount==="all"?storage[id]:Math.min(1,storage[id]);
+  if(n<=0)return;
+  storage[id]-=n;items[id]+=n;showToast(`Đã lấy ${n} ${names[id]}.`);
+ }
+ updateUI();renderStorage();
+}
+panelContent.addEventListener("click",e=>{
+ const b=e.target.closest("button[data-action]");
+ if(!b)return;
+ const a=b.dataset.action,id=b.dataset.id;
+ if(a==="select-item"){if(itemKeys.includes(id)){selectedItem=id;renderInventory()}}
+ if(a==="equip")equipItem(id);
+ if(a==="unequip")unequipItem();
+ if(a==="store-one")storeItem(id,"one");
+ if(a==="store-stack")storeItem(id,"all");
+ if(a==="place")placeItem(id);
+ if(a==="craft")craftItem(id);
+ if(a==="chest-select"){chestSelectedItem=id;renderStorage()}
+ if(a==="chest-store-one")transferChest(id,"store","one");
+ if(a==="chest-store-all")transferChest(id,"store","all");
+ if(a==="chest-take-one")transferChest(id,"take","one");
+ if(a==="chest-take-all")transferChest(id,"take","all");
 });
 
-function drawGround() {
-  ctx.fillStyle = "#304d35";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+/* QUICK BAR */
+function updateHotbar(){
+ const bar=document.getElementById("hotbar");
+ bar.innerHTML=hotbarKeys.map((k,i)=>`<button class="hotSlot${equippedItem===k?" active":""}" data-hotbar="${k}" title="${names[k]} (${i+1})"><span class="hotKey">${i+1}</span><span class="hotIcon">${icons[k]}</span><span class="hotCount">${items[k]}</span></button>`).join("");
+}
+function hotbarSelect(id){
+ if(!hotbarKeys.includes(id))return;
+ selectedItem=id;
+ if(items[id]>0)equipItem(id);
+ else{showToast("Ô vật phẩm này đang trống.");updateHotbar()}
+}
+document.getElementById("hotbar").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-hotbar]");
+ if(b)hotbarSelect(b.dataset.hotbar);
+});
 
-  for (const d of decorations) {
-    const x = d.x - camera.x;
-    const y = d.y - camera.y;
-
-    if (x < -10 || y < -10 ||
-        x > canvas.width + 10 || y > canvas.height + 10) continue;
-
-    ctx.fillStyle = "#476a42";
-    ctx.beginPath();
-    ctx.arc(x, y, d.size, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.strokeStyle = "rgba(180,220,150,0.08)";
-  ctx.lineWidth = 1;
-
-  const grid = 60;
-  for (let x = -camera.x % grid; x < canvas.width; x += grid) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, canvas.height);
-    ctx.stroke();
-  }
-
-  for (let y = -camera.y % grid; y < canvas.height; y += grid) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(canvas.width, y);
-    ctx.stroke();
-  }
+/* MAP */
+function openMap(){
+ openPanel("🗺 BẢN ĐỒ KHU VỰC",'<p class="panelNote">Chấm xanh là bạn · chấm vàng là động vật · chấm sáng là tài nguyên.</p><canvas id="miniMap" width="620" height="430"></canvas>');
+ drawMiniMap();
+}
+function drawMiniMap(){
+ const c=document.getElementById("miniMap");
+ if(!c)return;
+ const m=c.getContext("2d"),sx=c.width/WORLD.w,sy=c.height/WORLD.h;
+ m.fillStyle="#4a7044";m.fillRect(0,0,c.width,c.height);
+ for(const p of ponds){
+  m.fillStyle="#397c91";m.beginPath();m.ellipse(p.x*sx,p.y*sy,p.rx*sx,p.ry*sy,0,0,Math.PI*2);m.fill();
+ }
+ for(const r of resources){
+  m.fillStyle=r.type==="tree"?"#244f2c":r.type==="rock"?"#bec0a8":"#d49c54";
+  m.fillRect(r.x*sx,r.y*sy,2.5,2.5);
+ }
+ for(const a of animals){
+  m.fillStyle="#f0d17a";m.beginPath();m.arc(a.x*sx,a.y*sy,3,0,7);m.fill();
+ }
+ m.fillStyle="#6ce5ff";m.beginPath();m.arc(player.x*sx,player.y*sy,6,0,7);m.fill();
+ m.strokeStyle="#fff";m.strokeRect(0,0,c.width,c.height);
 }
 
-function drawResources() {
-  for (const r of resources) {
-    const x = r.x - camera.x;
-    const y = r.y - camera.y;
+/* PARTICLES AND INTERACTIONS */
+function makeBurst(x,y,color="#d5ee9c",count=9){
+ const out=[];
+ for(let i=0;i<count;i++){
+  const life=rand(.35,.8);
+  out.push({x,y,vx:rand(-75,75),vy:rand(-115,-30),life,max:life,color,size:rand(2,5)});
+ }
+ return out;
+}
+function updateParticles(dt){
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=85*dt;p.life-=dt}
+ particles=particles.filter(p=>p.life>0);
+}
+function interact(){
+ if(gameOver||!panelLayer.hidden)return;
+ if(nearbyChest()){openStorage();return}
+ let nearest=null,min=65;
+ for(const r of resources){
+  const d=distance(player,r);
+  if(d<min){min=d;nearest=r}
+ }
+ player.actionTimer=.28;
+ if(nearest){
+  if(nearest.type==="tree"){items.wood+=2;items.fiber++;showToast("Thu thập được 2 gỗ và 1 sợi.")}
+  else if(nearest.type==="rock"){items.stone+=2;showToast("Thu thập được 2 đá.")}
+  else{items.berries+=2;items.fiber++;showToast("Hái được 2 quả mọng và 1 sợi.")}
+  particles.push(...makeBurst(nearest.x,nearest.y,nearest.type==="rock"?"#d9e0d2":"#c9ed8d",12));
+  resources.splice(resources.indexOf(nearest),1);
+  updateUI();return;
+ }
+ const animal=animals.find(a=>distance(player,a)<55);
+ if(animal){
+  showToast(animal.type==="deer"?"Bạn vừa quan sát một chú nai.":"Bạn vừa gặp một chú thỏ.");
+  animal.tx=animal.x+rand(-180,180);animal.ty=animal.y+rand(-180,180);animal.timer=3;animal.phase+=1.5;
+  return;
+ }
+ showToast("Không có gì gần đây để tương tác.");
+}
+function eatBerries(){
+ if(items.berries<=0){showToast("Bạn chưa có quả mọng.");return}
+ if(health>=100){showToast("Sức khỏe đang đầy.");return}
+ items.berries--;health=Math.min(100,health+20);
+ updateUI();showToast("Bạn đã ăn và hồi phục sức khỏe.");
+}
+document.getElementById("invBtn").addEventListener("click",openInventory);
+document.getElementById("craftBtn").addEventListener("click",openCraft);
+document.getElementById("mapBtn").addEventListener("click",openMap);
+document.getElementById("eatBtn").addEventListener("click",eatBerries);
+document.getElementById("buildBtn").addEventListener("click",openInventory);
 
-    if (x < -35 || y < -35 ||
-        x > canvas.width + 35 || y > canvas.height + 35) continue;
-
-    ctx.beginPath();
-    ctx.arc(x, y, 20, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(0,0,0,0.22)";
-    ctx.fill();
-
-    ctx.font = "25px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const icon = r.type === "wood" ? "🌲" :
-                 r.type === "stone" ? "🪨" : "🍎";
-    ctx.fillText(icon, x, y);
+/* WORLD DRAWING */
+function drawGround(t){
+ ctx.fillStyle="#456d43";ctx.fillRect(0,0,WORLD.w,WORLD.h);
+ const size=90,left=Math.floor(camera.x/size)*size,top=Math.floor(camera.y/size)*size;
+ for(let x=left;x<camera.x+gameW+size;x+=size){
+  for(let y=top;y<camera.y+gameH+size;y+=size){
+   const gx=Math.floor(x/size),gy=Math.floor(y/size),hash=(gx*73856093^gy*19349663)>>>0;
+   const colors=["#466e43","#4a7245","#426940","#497148","#456b41"];
+   ctx.fillStyle=colors[hash%colors.length];ctx.fillRect(x,y,size,size);
   }
+ }
+ for(const d of decorations){
+  if(d.x<camera.x-10||d.y<camera.y-10||d.x>camera.x+gameW+10||d.y>camera.y+gameH+10)continue;
+  ctx.strokeStyle=d.type===0?"#79985a":"#91a965";ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(d.x,d.y+3);ctx.lineTo(d.x+Math.sin(t+d.x)*3,d.y-3);ctx.stroke();
+ }
+ ctx.lineCap="round";ctx.strokeStyle="#776b49";ctx.lineWidth=54;
+ ctx.beginPath();ctx.moveTo(250,1030);ctx.quadraticCurveTo(800,760,1250,945);
+ ctx.quadraticCurveTo(1710,1100,2310,850);ctx.stroke();
+ ctx.strokeStyle="#a18d5b";ctx.lineWidth=35;ctx.stroke();
+ ctx.strokeStyle="#b19e6b";ctx.lineWidth=2;ctx.setLineDash([12,22]);ctx.stroke();ctx.setLineDash([]);
+ for(const p of ponds){
+  ctx.fillStyle="#b1a06c";ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx+13,p.ry+13,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#2f7183";ctx.beginPath();ctx.ellipse(p.x,p.y,p.rx,p.ry,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#63a5a6";ctx.lineWidth=4;ctx.stroke();
+  for(let i=0;i<5;i++){
+   const xx=p.x+Math.sin(t*.5+i*1.7)*p.rx*.65;
+   const yy=p.y+Math.cos(t*.4+i*2)*p.ry*.6;
+   ctx.strokeStyle="rgba(180,231,205,.24)";ctx.lineWidth=2;
+   ctx.beginPath();ctx.ellipse(xx,yy,12+(i%3)*7,3,0,0,Math.PI*2);ctx.stroke();
+  }
+ }
+}
+function drawResource(r){
+ if(r.type==="tree"){
+  ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(r.x+4,r.y+22,25,10,0,0,7);ctx.fill();
+  ctx.fillStyle="#65472e";ctx.fillRect(r.x-7,r.y+1,14,29);
+  ctx.fillStyle="#244a2c";ctx.beginPath();ctx.arc(r.x,r.y-8,27,0,7);ctx.fill();
+  ctx.fillStyle="#32623a";ctx.beginPath();ctx.arc(r.x-14,r.y-19,19,0,7);ctx.arc(r.x+14,r.y-18,18,0,7);ctx.fill();
+  ctx.fillStyle="#5d8548";ctx.beginPath();ctx.arc(r.x-9,r.y-26,8,0,7);ctx.arc(r.x+12,r.y-20,6,0,7);ctx.fill();
+ }else if(r.type==="rock"){
+  ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(r.x+4,r.y+13,24,8,0,0,7);ctx.fill();
+  ctx.fillStyle="#89958b";ctx.beginPath();ctx.moveTo(r.x-22,r.y+12);ctx.lineTo(r.x-14,r.y-11);ctx.lineTo(r.x+5,r.y-21);ctx.lineTo(r.x+22,r.y-7);ctx.lineTo(r.x+20,r.y+13);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#bec8b4";ctx.beginPath();ctx.moveTo(r.x-10,r.y-9);ctx.lineTo(r.x+5,r.y-18);ctx.lineTo(r.x+12,r.y-4);ctx.closePath();ctx.fill();
+ }else{
+  ctx.fillStyle="#347443";ctx.beginPath();ctx.arc(r.x,r.y,18,0,7);ctx.arc(r.x-11,r.y+5,12,0,7);ctx.arc(r.x+12,r.y+5,12,0,7);ctx.fill();
+  ctx.fillStyle="#d45b68";
+  for(let i=0;i<5;i++){const a=i*1.25;ctx.beginPath();ctx.arc(r.x+Math.cos(a)*12,r.y+Math.sin(a)*10,3.5,0,7);ctx.fill()}
+ }
+}
+function drawBench(s){
+ ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(s.x,s.y+24,45,10,0,0,7);ctx.fill();
+ ctx.fillStyle="#68462b";ctx.fillRect(s.x-35,s.y-10,70,22);
+ ctx.fillStyle="#a87948";ctx.fillRect(s.x-38,s.y-17,76,12);
+ ctx.fillStyle="#5a3b25";ctx.fillRect(s.x-30,s.y+10,7,24);ctx.fillRect(s.x+23,s.y+10,7,24);
+ ctx.fillStyle="#d6bb7a";ctx.fillRect(s.x-17,s.y-15,20,5);
+ ctx.fillStyle="#fff1c0";ctx.font="bold 12px Arial";ctx.textAlign="center";ctx.fillText("CRAFT",s.x,s.y-31);
+ ctx.strokeStyle="rgba(218,240,160,.3)";ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.arc(s.x,s.y,150,0,7);ctx.stroke();ctx.setLineDash([]);
+}
+function drawStructure(s,t){
+ if(s.type==="bench"){drawBench(s);return}
+ if(s.type==="tent"){
+  ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(s.x,s.y+20,42,10,0,0,7);ctx.fill();
+  ctx.fillStyle="#765438";ctx.beginPath();ctx.moveTo(s.x-35,s.y+20);ctx.lineTo(s.x,s.y-34);ctx.lineTo(s.x+35,s.y+20);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#b28a53";ctx.beginPath();ctx.moveTo(s.x-22,s.y+18);ctx.lineTo(s.x,s.y-22);ctx.lineTo(s.x+22,s.y+18);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#30291e";ctx.fillRect(s.x-7,s.y+2,14,18);
+ }else if(s.type==="chest"){
+  ctx.fillStyle="#684321";ctx.fillRect(s.x-24,s.y-15,48,32);
+  ctx.fillStyle="#b38342";ctx.fillRect(s.x-26,s.y-19,52,12);
+  ctx.fillStyle="#e3c36e";ctx.fillRect(s.x-3,s.y-8,6,12);
+ }else if(s.type==="fire"){
+  const flick=Math.sin(t*9)*3;
+  ctx.strokeStyle="#62452b";ctx.lineWidth=9;ctx.beginPath();
+  ctx.moveTo(s.x-17,s.y+12);ctx.lineTo(s.x+17,s.y-5);
+  ctx.moveTo(s.x-17,s.y-5);ctx.lineTo(s.x+17,s.y+12);ctx.stroke();
+  ctx.fillStyle="rgba(255,148,43,.13)";ctx.beginPath();ctx.arc(s.x,s.y,55+flick,0,7);ctx.fill();
+  ctx.fillStyle="#ee9b37";ctx.beginPath();ctx.moveTo(s.x,s.y-29-flick);
+  ctx.quadraticCurveTo(s.x+23,s.y-4,s.x,s.y+5);
+  ctx.quadraticCurveTo(s.x-20,s.y-3,s.x,s.y-29-flick);ctx.fill();
+  ctx.fillStyle="#ffe28b";ctx.beginPath();ctx.ellipse(s.x,s.y-10,5,11,0,0,7);ctx.fill();
+ }else if(s.type==="lamp"){
+  ctx.strokeStyle="#68482c";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(s.x,s.y+20);ctx.lineTo(s.x,s.y-18);ctx.stroke();
+  ctx.fillStyle="rgba(255,223,120,.14)";ctx.beginPath();ctx.arc(s.x,s.y-18,54,0,7);ctx.fill();
+  ctx.fillStyle="#f4d77b";ctx.fillRect(s.x-9,s.y-25,18,14);
+ }
+}
+function drawAnimal(a){
+ ctx.save();ctx.translate(a.x,a.y);
+ const moving=Math.abs(a.tx-a.x)+Math.abs(a.ty-a.y)>5,swing=moving?Math.sin(a.phase)*3:0;
+ ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(0,10,a.type==="deer"?20:13,6,0,0,7);ctx.fill();
+ if(a.type==="deer"){
+  ctx.strokeStyle="#765136";ctx.lineWidth=4;
+  for(const lx of [-12,9]){ctx.beginPath();ctx.moveTo(lx,5);ctx.lineTo(lx+swing,17);ctx.stroke()}
+  ctx.fillStyle="#a8784c";ctx.beginPath();ctx.ellipse(0,-1,19,11,0,0,7);ctx.fill();
+  ctx.fillStyle="#c89460";ctx.beginPath();ctx.ellipse(14,-13,7,11,.2,0,7);ctx.arc(17,-23,7,0,7);ctx.fill();
+  ctx.fillStyle="#5e402b";ctx.beginPath();ctx.ellipse(23,-22,4,3,0,0,7);ctx.fill();
+  ctx.strokeStyle="#e1d6b8";ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(15,-29);ctx.lineTo(10,-38);ctx.lineTo(7,-39);
+  ctx.moveTo(18,-30);ctx.lineTo(23,-39);ctx.lineTo(27,-40);ctx.stroke();
+  ctx.fillStyle="#f0e2cb";ctx.beginPath();ctx.arc(-4,-8,2,0,7);ctx.arc(5,-8,2,0,7);ctx.fill();
+ }else{
+  ctx.strokeStyle="#9b9b82";ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(-7,4);ctx.lineTo(-8+swing,15);ctx.moveTo(7,4);ctx.lineTo(8-swing,15);ctx.stroke();
+  ctx.fillStyle="#aaa992";ctx.beginPath();ctx.ellipse(0,1,13,10,0,0,7);ctx.arc(10,-8,8,0,7);ctx.fill();
+  ctx.fillStyle="#d4d1ae";ctx.beginPath();ctx.ellipse(7,-23,4,12,-.25,0,7);ctx.ellipse(15,-22,4,12,.25,0,7);ctx.fill();
+  ctx.fillStyle="#292d26";ctx.beginPath();ctx.arc(13,-10,1.8,0,7);ctx.fill();
+  ctx.fillStyle="#d88b91";ctx.beginPath();ctx.arc(17,-5,2,0,7);ctx.fill();
+ }
+ ctx.restore();
+}
+function drawPlayer(t){
+ const moving=!!(keys.w||keys.a||keys.s||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright);
+ const bob=moving?Math.abs(Math.sin(player.walk*2))*2.2:Math.sin(t*2.4)*1.2;
+ const swing=moving?Math.sin(player.walk)*5:Math.sin(t*1.7)*1.1;
+ const reach=player.actionTimer>0?Math.sin((player.actionTimer/.28)*Math.PI)*8:0;
+ ctx.save();ctx.translate(player.x,player.y-bob);
+ if(player.faceX<-.1)ctx.scale(-1,1);
+ ctx.fillStyle="rgba(0,0,0,.27)";ctx.beginPath();ctx.ellipse(0,14+bob,19,7,0,0,7);ctx.fill();
+ ctx.strokeStyle="#253c34";ctx.lineWidth=6;ctx.lineCap="round";ctx.beginPath();
+ ctx.moveTo(-6,5);ctx.lineTo(-7+swing,17);ctx.moveTo(6,5);ctx.lineTo(7-swing,17);ctx.stroke();
+ ctx.fillStyle="#8d7543";ctx.beginPath();ctx.roundRect(-15,-12,9,19,3);ctx.fill();
+ ctx.fillStyle="#c2a064";ctx.fillRect(-14,-8,7,3);
+ ctx.fillStyle="#3e8290";ctx.beginPath();ctx.roundRect(-11,-13,22,26,7);ctx.fill();
+ ctx.fillStyle="#75b3a4";ctx.fillRect(-4,-10,8,3);
+ ctx.strokeStyle="#d2ac80";ctx.lineWidth=5;ctx.beginPath();
+ ctx.moveTo(-10,-7);ctx.lineTo(-14+swing*.35,2);
+ ctx.moveTo(10,-7);ctx.lineTo(15+reach,1-reach*.45);ctx.stroke();
+ ctx.fillStyle="#d2ac80";ctx.fillRect(-4,-18,8,7);
+ ctx.fillStyle="#e4bd91";ctx.beginPath();ctx.arc(0,-22,10,0,7);ctx.fill();
+ ctx.fillStyle="#3b3027";ctx.beginPath();ctx.arc(0,-26,10,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-10,-27,20,4);
+ ctx.fillStyle="#262b26";ctx.beginPath();ctx.arc(-3,-22,1.3,0,7);ctx.arc(3,-22,1.3,0,7);ctx.fill();
+ if(equippedItem&&items[equippedItem]>0){
+  ctx.font="18px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText(icons[equippedItem]||"✦",18+reach,3-reach*.45);
+ }
+ ctx.restore();
+ // Health bar above character
+ const bw=54,bh=7,bx=player.x-bw/2,by=player.y-63-bob;
+ ctx.fillStyle="rgba(0,0,0,.65)";ctx.beginPath();ctx.roundRect(bx-2,by-2,bw+4,bh+4,5);ctx.fill();
+ ctx.fillStyle="#572f2d";ctx.beginPath();ctx.roundRect(bx,by,bw,bh,4);ctx.fill();
+ const hpw=bw*Math.max(0,health/100);
+ if(hpw>0){ctx.fillStyle=health<=30?"#ee634f":health<=60?"#e6c451":"#85d65e";ctx.beginPath();ctx.roundRect(bx,by,hpw,bh,4);ctx.fill()}
+ ctx.strokeStyle="#f4f6df";ctx.lineWidth=1;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 11px Arial";ctx.textAlign="center";ctx.fillText("YOU",player.x,player.y-47-bob);
+}
+function drawParticles(){
+ for(const p of particles){
+  ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.color;
+  ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
+ }
+ ctx.globalAlpha=1;
+}
+function render(t){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,gameW,gameH);
+ camera.x=Math.max(0,Math.min(WORLD.w-gameW,player.x-gameW/2));
+ camera.y=Math.max(0,Math.min(WORLD.h-gameH,player.y-gameH/2));
+ ctx.save();ctx.translate(-camera.x,-camera.y);
+ drawGround(t);
+ for(const r of resources)drawResource(r);
+ for(const s of structures)drawStructure(s,t);
+ for(const a of animals)drawAnimal(a);
+ drawPlayer(t);drawParticles();ctx.restore();
 }
 
-function drawPlayer() {
-  const x = player.x - camera.x;
-  const y = player.y - camera.y;
-
-  ctx.beginPath();
-  ctx.ellipse(x, y + 13, 16, 7, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(x, y, player.size, 0, Math.PI * 2);
-  ctx.fillStyle = "#6bd0ed";
-  ctx.fill();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = "#e5fbff";
-  ctx.stroke();
-
-  ctx.fillStyle = "#102b34";
-  ctx.beginPath();
-  ctx.arc(x - 5, y - 2, 2, 0, Math.PI * 2);
-  ctx.arc(x + 5, y - 2, 2, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.font = "bold 12px Arial";
-  ctx.textAlign = "center";
-  ctx.fillStyle = "white";
-  ctx.fillText("YOU", x, y - 27);
+/* GAME UPDATE LOOP */
+function updateAnimals(dt){
+ for(const a of animals){
+  a.timer-=dt;a.phase+=dt*5;
+  if(a.timer<=0){
+   a.tx=Math.max(35,Math.min(WORLD.w-35,a.x+rand(-180,180)));
+   a.ty=Math.max(35,Math.min(WORLD.h-35,a.y+rand(-180,180)));
+   a.timer=rand(2,6);
+  }
+  const dx=a.tx-a.x,dy=a.ty-a.y,d=Math.hypot(dx,dy);
+  if(d>4){
+   const step=Math.min(d,a.speed*dt),nx=a.x+dx/d*step,ny=a.y+dy/d*step;
+   if(!inPond(nx,ny)){a.x=nx;a.y=ny;}
+  }
+ }
+}
+function update(dt){
+ if(gameOver)return;
+ let dx=0,dy=0;
+ if(keys.w||keys.arrowup)dy--;
+ if(keys.s||keys.arrowdown)dy++;
+ if(keys.a||keys.arrowleft)dx--;
+ if(keys.d||keys.arrowright)dx++;
+ if(dx&&dy){dx*=Math.SQRT1_2;dy*=Math.SQRT1_2}
+ if(dx||dy){
+  player.faceX=dx;player.faceY=dy;player.walk+=dt*12;
+  const nx=Math.max(20,Math.min(WORLD.w-20,player.x+dx*player.speed*dt));
+  const ny=Math.max(20,Math.min(WORLD.h-20,player.y+dy*player.speed*dt));
+  if(!inPond(nx,player.y))player.x=nx;
+  if(!inPond(player.x,ny))player.y=ny;
+ }
+ elapsed+=dt;hungerTimer+=dt;
+ if(hungerTimer>=55){
+  hungerTimer=0;health=Math.max(0,health-1);
+  if(health===0){gameOver=true;showToast("Bạn đã kiệt sức. Tải lại trang để chơi lại.")}
+ }
+ if(player.actionTimer>0)player.actionTimer=Math.max(0,player.actionTimer-dt);
+ updateParticles(dt);updateAnimals(dt);updateUI();
+}
+function gameLoop(now){
+ if(!started)return;
+ const dt=Math.min((now-lastGameFrame)/1000,.04);
+ lastGameFrame=now;update(dt);render(now/1000);
+ requestAnimationFrame(gameLoop);
 }
 
-function drawBase() {
-  if (!built) return;
+/* KEYBOARD */
+window.addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();
+ if(k==="escape"&&!panelLayer.hidden){closePanel();return}
+ if(!panelLayer.hidden)return;
+ if(k==="e"&&!e.repeat)interact();
+ if(k==="i"&&!e.repeat)openInventory();
+ if(k==="c"&&!e.repeat)openCraft();
+ if(k==="m"&&!e.repeat)openMap();
+ if(!e.repeat&&/^[1-5]$/.test(k))hotbarSelect(hotbarKeys[Number(k)-1]);
+ keys[k]=true;
+});
+window.addEventListener("keyup",e=>{keys[e.key.toLowerCase()]=false});
+window.addEventListener("blur",()=>{for(const k of Object.keys(keys))keys[k]=false});
 
-  const x = 900 - camera.x;
-  const y = 700 - camera.y;
-
-  ctx.fillStyle = "#846442";
-  ctx.fillRect(x - 42, y - 34, 84, 68);
-
-  ctx.fillStyle = "#b58c55";
-  ctx.beginPath();
-  ctx.moveTo(x - 50, y - 32);
-  ctx.lineTo(x, y - 70);
-  ctx.lineTo(x + 50, y - 32);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = "#503c2a";
-  ctx.fillRect(x - 10, y + 3, 20, 31);
-
-  ctx.fillStyle = "white";
-  ctx.font = "bold 13px Arial";
-  ctx.textAlign = "center";
-  ctx.fillText("CĂN CỨ", x, y - 82);
-}
-
-function render() {
-  drawGround();
-  drawBase();
-  drawResources();
-  drawPlayer();
-
-  // Hiện gợi ý khi gần tài nguyên
-  const nearby = resources.some(r =>
-    Math.hypot(r.x - player.x, r.y - player.y) < 65
-  );
-
-  if (nearby) {
-    ctx.fillStyle = "rgba(0,0,0,0.65)";
-    ctx.fillRect(10, canvas.height - 40, 200, 28);
-    ctx.fillStyle = "white";
-    ctx.font = "14px Arial";
-    ctx.textAlign = "left";
-    ctx.fillText("Nhấn E để thu thập", 20, canvas.height - 21);
-  }
-
-  if (gameOver) {
-    ctx.fillStyle = "rgba(5,12,8,0.8)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#e8f0e8";
-    ctx.font = "bold 34px Arial";
-    ctx.fillText("KẾT THÚC LƯỢT CHƠI", canvas.width / 2, 245);
-    ctx.font = "17px Arial";
-    ctx.fillText("Tải lại trang để chơi lại.", canvas.width / 2, 290);
-  }
-}
-
-function update(dt) {
-  if (gameOver) return;
-
-  let dx = 0;
-  let dy = 0;
-
-  if (keys["w"] || keys["arrowup"]) dy--;
-  if (keys["s"] || keys["arrowdown"]) dy++;
-  if (keys["a"] || keys["arrowleft"]) dx--;
-  if (keys["d"] || keys["arrowright"]) dx++;
-
-  if (dx && dy) {
-    dx *= Math.SQRT1_2;
-    dy *= Math.SQRT1_2;
-  }
-
-  player.x += dx * player.speed * dt;
-  player.y += dy * player.speed * dt;
-
-  player.x = Math.max(20, Math.min(WORLD.width - 20, player.x));
-  player.y = Math.max(20, Math.min(WORLD.height - 20, player.y));
-
-  camera.x = Math.max(0, Math.min(WORLD.width - canvas.width,
-    player.x - canvas.width / 2));
-  camera.y = Math.max(0, Math.min(WORLD.height - canvas.height,
-    player.y - canvas.height / 2));
-
-  elapsed += dt;
-  hungerTimer += dt;
-
-  if (hungerTimer >= 15) {
-    hungerTimer = 0;
-    if (health > 0) health = Math.max(0, health - 1);
-    updateUI();
-  }
-
-  if (health <= 0) {
-    gameOver = true;
-    say("Bạn đã hết sức khỏe. Hãy thử lại nhé!");
-  }
-}
-
-function loop(now) {
-  const dt = Math.min((now - lastTime) / 1000, 0.04);
-  lastTime = now;
-
-  update(dt);
-  render();
-  requestAnimationFrame(loop);
-}
-
+document.getElementById("play").addEventListener("keydown",e=>{
+ if(e.key==="Enter"||e.key===" ")startGame();
+});
 updateUI();
-requestAnimationFrame(loop);
 </script>
 </body>
 </html>
