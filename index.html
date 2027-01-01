@@ -864,6 +864,7 @@ function setQuality(q){
 
 /* ===== HỆ THỐNG DỮ LIỆU GAME ===== */
 const names={
+ armorKit:'Áo giáp tái chế',rebreather:'Bộ tái lọc khí',medKit:'Băng y tế',
  wood:'Gỗ',stone:'Đá',fiber:'Sợi',berries:'Quả mọng',
  seeds:'Hạt giống',mutantCore:'Lõi quái',scrap:'Phế liệu',
  cannedFood:'Đồ hộp',fish:'Cá tươi',fishingRodKit:'Cần câu',
@@ -872,6 +873,7 @@ const names={
  chestKit:'Hòm đồ',fireKit:'Bếp lửa',lampKit:'Đèn gỗ'
 };
 const icons={
+ armorKit:'🦺',rebreather:'🫁',medKit:'🩹',
  wood:'🪵',stone:'🪨',fiber:'🧵',berries:'🍓',seeds:'🌱',
  mutantCore:'💎',scrap:'⚙️',cannedFood:'🥫',fish:'🐟',
  fishingRodKit:'🎣',staffKit:'✨',axeKit:'🪓',
@@ -899,6 +901,9 @@ const descriptions={
  lampKit:'Đèn đường gỗ thắp sáng rực rỡ vào ban đêm.'
 };
 const recipes=[
+ {id:'armorKit',name:'Áo giáp tái chế',desc:'Giảm 30% sát thương từ quái và boss.',cost:{scrap:6,fiber:4},icon:'🦺'},
+ {id:'rebreather',name:'Bộ tái lọc khí',desc:'Giảm 40% lượng phóng xạ nhiễm vào.',cost:{scrap:5,fiber:3},icon:'🫁'},
+ {id:'medKit',name:'Băng y tế',desc:'Nhấn H để hồi 40 máu.',cost:{fiber:4,scrap:2},icon:'🩹'},
  {id:'fishingRodKit',name:'Cần câu',desc:'Câu cá tại mép hồ. Mưa giúp cá cắn nhanh hơn.',cost:{wood:5,fiber:4},icon:'🎣'},
  {id:'staffKit',name:'Gậy năng lượng',desc:'Bắn tia plasma tầm xa 185px, sát thương 58.',cost:{wood:6,stone:4,fiber:3},icon:'✨'},
  {id:'pulseBlasterKit',name:'Súng xung năng lượng',desc:'Chế tạo súng giả tưởng bắn tia năng lượng. Cần pin để sử dụng.',cost:{scrap:12,fiber:8,mutantCore:1},icon:'🔫'},
@@ -2766,7 +2771,7 @@ function drawAnimal(a){
 
 function drawEnemy(e){
  const sw=Math.sin(e.phase)*4,hit=e.hitFlash>0,kind=e.kind||'mutant';
- ctx.save();ctx.translate(e.x,e.y);castShadow(0,5,kind==='brute'?29:19,kind==='brute'?22:16,.38);
+ ctx.save();ctx.translate(e.x,e.y);const KS=kind==='hulk'?1.75:kind==='swarm'?.6:1;ctx.scale(KS,KS);castShadow(0,5,kind==='brute'?29:19,kind==='brute'?22:16,.38);
  ctx.rotate(Math.atan2(player.y-e.y,player.x-e.x));
  if(kind==='crawler'){
   for(const m of [-1,1]){limb([[-4,7*m],[10,12*m],[23+sw,16*m]],hit?'#fff2c4':'#b6a36e',5);}
@@ -2798,9 +2803,9 @@ function drawEnemy(e){
  }
  ctx.restore();
  if(e.hp<e.maxHp){
-  const bw=kind==='brute'?48:36;
-  ctx.fillStyle='rgba(10,12,8,.85)';ctx.fillRect(e.x-bw/2,e.y-(kind==='brute'?43:33),bw,5);
-  ctx.fillStyle=kind==='spitter'?'#a4d95c':'#e25846';ctx.fillRect(e.x-bw/2+1,e.y-(kind==='brute'?42:32),(bw-2)*e.hp/e.maxHp,3);
+  const bw=kind==='hulk'?64:kind==='brute'?48:kind==='swarm'?22:36;
+  ctx.fillStyle='rgba(10,12,8,.85)';ctx.fillRect(e.x-bw/2,e.y-(kind==='hulk'?54:kind==='brute'?43:kind==='swarm'?20:33),bw,5);
+  ctx.fillStyle=kind==='spitter'?'#a4d95c':'#e25846';ctx.fillRect(e.x-bw/2+1,e.y-(kind==='hulk'?53:kind==='brute'?42:kind==='swarm'?19:32),(bw-2)*e.hp/e.maxHp,3);
  }
 }
 
@@ -2848,13 +2853,13 @@ function drawPlayer(t){
  ctx.save();ctx.translate(player.x,player.y);
  castShadow(0,4,19,13,.38);
  ctx.rotate(ang);
- const glove='#3a3226';
- for(const m of [-1,1])blob(-2+swing*m,8*m,8,5,'#4d4938','#1f1d15');
+ const SK=SKINS[skinIndex]||SKINS[0];const glove='#3a3226';
+ for(const m of [-1,1])blob(-2+swing*m,8*m,8,5,SK.pants,'#1f1d15');
  blob(-17,0,9,14,'#787140','#35321b');limb([[-21,-16],[-21,16]],'#8f4c34',6);
  const right=player.chop?[17,3]:[18+reach,11];
  limb([[0,-15],[8,-18],[17-swing*.4,-9]],'#b87a24',7);
  limb([[0,15],[9,17],right],'#b87a24',7);
- blob(0,0,12,18,'#d49532','#6e4412');
+ blob(0,0,12,18,SK.coat[0],SK.coat[1]);
  limb([[-6,-14],[6,-6]],'#362e22',3);
  blob(17-swing*.4,-9,5,5,'#6e5e46',glove);
 
@@ -2869,8 +2874,8 @@ function drawPlayer(t){
  }
  blob(...right,5,5,'#6e5e46',glove);
  blob(2,0,11,11,'#6f7850','#2b301e');
- blob(8,0,7,9,'#4b5046','#1a1c16');
- for(const m of [-1,1]){blob(10,4*m,3,3,'#dffcff','#388d9c');blob(9,10*m,3.5,3.5,'#9ea090','#3a3a32');}
+ blob(8,0,7,9,SK.mask,'#1a1c16');
+ for(const m of [-1,1]){blob(10,4*m,3,3,SK.visor,'#388d9c');blob(9,10*m,3.5,3.5,'#9ea090','#3a3a32');}
  blob(15,0,3,3.5,'#8a8a7a','#2a2a22');
  if(equippedItem==='radMaskKit'&&items.radMaskKit>0){
   ctx.fillStyle='#b9c6a8';ctx.strokeStyle='#1c241c';ctx.lineWidth=2.2;ctx.beginPath();ctx.ellipse(14,0,8.5,7.2,0,0,Math.PI*2);ctx.fill();ctx.stroke();
@@ -3878,7 +3883,7 @@ function updateWeather(dt){
  }
 }
 function spawnEnemy(){
- if(enemies.length>=9)return;
+ if(enemies.length>=12)return;
  for(let i=0;i<36;i++){
   const a=rand(0,Math.PI*2),d=rand(300,520);
   const x=Math.max(40,Math.min(WORLD.w-40,player.x+Math.cos(a)*d));
@@ -3891,12 +3896,15 @@ function spawnEnemy(){
    else if(roll<.43)kind='brute';
    else if(roll<.66)kind='spitter';
    else if(roll<.82||hot)kind='stalker';
+   if(Math.random()<.05)kind='hulk';
    const data={
     mutant:{hp:48,speed:62,damage:6,range:46,attack:1.3},
     crawler:{hp:30,speed:112,damage:4,range:38,attack:.9},
     brute:{hp:112,speed:34,damage:12,range:58,attack:1.8},
     spitter:{hp:54,speed:48,damage:7,range:290,attack:2.5},
-    stalker:{hp:66,speed:82,damage:8,range:44,attack:1.15}
+    stalker:{hp:66,speed:82,damage:8,range:44,attack:1.15},
+    hulk:{hp:165,speed:30,damage:16,range:70,attack:2},
+    swarm:{hp:14,speed:150,damage:3,range:30,attack:.6}
    }[kind];
    enemies.push({x,y,kind,hp:data.hp,maxHp:data.hp,speed:data.speed+rand(-4,5),damage:data.damage,attackRange:data.range,attackDelay:data.attack,attackTimer:rand(.5,1.8),wander:2,tx:x,ty:y,phase:rand(0,6.28),hitFlash:0,variant:Math.random()<.4?1:0});
    return;
@@ -3924,14 +3932,14 @@ function updateEnemies(dt){
     if(d>230){const nx=e.x+dx/l*e.speed*.82*dt,ny=e.y+dy/l*e.speed*.82*dt;if(!inPond(nx,ny)&&!blocked(e,nx,ny,18)){e.x=nx;e.y=ny;}}
     else if(d<155){const nx=e.x-dx/l*e.speed*.7*dt,ny=e.y-dy/l*e.speed*.7*dt;if(!inPond(nx,ny)&&!blocked(e,nx,ny,18)){e.x=nx;e.y=ny;}}
     if(d<e.attackRange&&e.attackTimer<=0&&!inSafe(player.x,player.y)){
-     health=Math.max(0,health-e.damage);e.attackTimer=e.attackDelay;player.damageFlash=.26;SFX.hurt();
+     health=Math.max(0,health-dmg(e.damage));e.attackTimer=e.attackDelay;player.damageFlash=.26;SFX.hurt();
      particles.push(...burst(player.x,player.y,'#9bd34a',12,55));
      addFloat(player.x,player.y-30,'-'+e.damage+' ĐỘC','#b7e56d',13);
     }
    }else{
     if(d>e.attackRange){const nx=e.x+dx/l*e.speed*dt,ny=e.y+dy/l*e.speed*dt;if(!inPond(nx,ny)&&!blocked(e,nx,ny,e.kind==='brute'?23:16)){e.x=nx;e.y=ny;}}
     if(d<e.attackRange&&e.attackTimer<=0&&!inSafe(player.x,player.y)){
-     health=Math.max(0,health-e.damage);e.attackTimer=e.attackDelay;player.damageFlash=.24;SFX.hurt();
+     health=Math.max(0,health-dmg(e.damage));e.attackTimer=e.attackDelay;player.damageFlash=.24;SFX.hurt();
      addFloat(player.x,player.y-30,'-'+e.damage+' HP','#ff705e');
     }
    }
@@ -3944,7 +3952,7 @@ function updateEnemies(dt){
   }
   keepOut(e);
   if(e.hp<=0){
-   enemies.splice(i,1);items.berries++;if(Math.random()<.45)items.scrap++;if(e.kind==='spitter'&&Math.random()<.32)items.filterCartridge++;if(e.kind==='brute'&&Math.random()<.65)items.scrap++;
+   enemies.splice(i,1);items.berries++;if(e.kind==='hulk'){items.scrap+=2;if(Math.random()<.5)items.mutantCore++;showToast('☠ Hạ Cự quái: +2 phế liệu');}if(Math.random()<.45)items.scrap++;if(e.kind==='spitter'&&Math.random()<.32)items.filterCartridge++;if(e.kind==='brute'&&Math.random()<.65)items.scrap++;
    stats.enemiesKilled++;
    const colors={mutant:'#a4e662',crawler:'#d3ad78',brute:'#9a7860',spitter:'#9bd34a',stalker:'#9d8de0'};
    particles.push(...burst(e.x,e.y,colors[e.kind]||'#a4e662',20));
@@ -3964,7 +3972,7 @@ function updateEnemies(dt){
   if(boss.slamTimer<=0&&d<280){
    boss.slamTimer=5.6;shockwaves.push({x:boss.x,y:boss.y,r:170,life:.55,max:.55});
    particles.push(...burst(boss.x,boss.y,'#b5ff68',28,120));cameraShake=.15;SFX.thunder();
-   if(d<155&&!inSafe(player.x,player.y)){health=Math.max(0,health-8);player.damageFlash=.28;addFloat(player.x,player.y-30,'-8 DẬM ĐẤT','#ff8a54');}
+   if(d<155&&!inSafe(player.x,player.y)){health=Math.max(0,health-dmg(8));player.damageFlash=.28;addFloat(player.x,player.y-30,'-8 DẬM ĐẤT','#ff8a54');}
   }
  }
  if(boss&&boss.hp<=0&&!bossDefeated){
@@ -3990,6 +3998,7 @@ function updateRadiation(dt){
  const nearTent=structures.some(s=>s.type==='tent'&&dist(player,s)<110);
  const maskOn=equippedItem==='radMaskKit'&&(items.radMaskKit||0)>0;
  let protection=maskOn?.48:1;
+ const rebreathe=(items.rebreather||0)>0;if(rebreathe)protection*=.6;if(evRadStormLeft>0)protection*=1.9;
  if(maskOn&&inHotZone&&!safe&&(items.filterCartridge||0)>0){
   maskFilterTimer+=dt;protection=.14;
   if(maskFilterTimer>=75){items.filterCartridge--;maskFilterTimer=0;showToast('🧪 Lõi lọc đã cạn, hãy thay lõi mới!');updateUI();}
@@ -4009,6 +4018,57 @@ function updateRadiation(dt){
   wasSafe=safe;showToast(safe?'✅ Đã về Căn cứ an toàn.':'☢ Rời vùng an toàn! Phóng xạ đang tăng.');
  }
 }
+/* ===== GIÁP, SỰ KIỆN ĐẶC BIỆT, BĂNG Y TẾ, SKIN ===== */
+function dmg(v){return v*(items.armorKit>0?.7:1)}
+let evHordeTimer=200, evHordeLeft=0, evHordeSpawn=0, evRadStormTimer=320, evRadStormLeft=0;
+let evRadStormLeftRef=0;
+function makeSwarmAt(x,y){
+ const d={hp:14,speed:150,damage:3,range:30,attack:.6};
+ enemies.push({x,y,kind:'swarm',hp:d.hp,maxHp:d.hp,speed:d.speed+rand(-6,6),damage:d.damage,attackRange:d.range,attackDelay:d.attack,attackTimer:rand(.3,1),wander:2,tx:x,ty:y,phase:rand(0,6.28),hitFlash:0,variant:1});
+}
+function updateEvents(dt){
+ if(evHordeLeft>0){
+  evHordeLeft-=dt;evHordeSpawn-=dt;
+  if(evHordeSpawn<=0&&enemies.length<22){
+   evHordeSpawn=2.2;
+   const a=rand(0,Math.PI*2),cx=player.x+Math.cos(a)*620,cy=player.y+Math.sin(a)*620;
+   for(let i=0;i<3;i++){
+    const x=Math.max(40,Math.min(WORLD.w-40,cx+rand(-60,60))),y=Math.max(40,Math.min(WORLD.h-40,cy+rand(-60,60)));
+    if(!inPond(x,y)&&!inSafe(x,y))makeSwarmAt(x,y);
+   }
+  }
+  if(evHordeLeft<=0)showToast('🧟 Đêm đột biến đã qua.');
+ }else{
+  evHordeTimer-=dt;
+  if(evHordeTimer<=0){evHordeTimer=rand(260,320);evHordeLeft=40;evHordeSpawn=0;showEvent('🧟 ĐÊM ĐỘT BIẾN: bầy quái nhỏ đang kéo đến!');}
+ }
+ if(evRadStormLeft>0)evRadStormLeft-=dt;
+ else{
+  evRadStormTimer-=dt;
+  if(evRadStormTimer<=0){evRadStormTimer=rand(340,420);evRadStormLeft=45;showEvent('☢ BÃO PHÓNG XẠ: 45 giây, phóng xạ tăng gấp đôi!');}
+ }
+}
+function useMedKit(){
+ if(gameOver)return;
+ if(!items.medKit){showToast('Chưa có Băng y tế. Chế tạo ở phím C.');return;}
+ if(health>=100){showToast('Sức khỏe đang đầy.');return;}
+ items.medKit--;health=Math.min(100,health+40);SFX.eat();
+ addFloat(player.x,player.y-30,'+40 HP','#98f062',14);showToast('Đã dùng Băng y tế.');updateUI();
+}
+const SKINS=[
+ {name:'Nhặt ve',lvl:1,coat:['#d49532','#6e4412'],pants:'#4d4938',mask:'#4b5046',visor:'#dffcff'},
+ {name:'Hazmat vàng',lvl:2,coat:['#e8d64a','#8a7c18'],pants:'#3d3a22',mask:'#2a2f24',visor:'#7fe8ff'},
+ {name:'Y tế trắng',lvl:3,coat:['#ececE4','#8b8f86'],pants:'#55594e',mask:'#303630',visor:'#ff7a64'},
+ {name:'Kẻ lang thang',lvl:5,coat:['#5b5f66','#25272c'],pants:'#2a2c33',mask:'#15161a',visor:'#d7c7ff'}
+];
+let skinIndex=0;
+function cycleSkin(){
+ const lv=getRank().lvl, ok=SKINS.map((s,i)=>i).filter(i=>lv>=SKINS[i].lvl);
+ const pos=ok.indexOf(skinIndex);
+ skinIndex=ok[(pos+1)%ok.length];
+ showToast('🎭 Trang phục: '+SKINS[skinIndex].name+(ok.length<SKINS.length?' · còn khóa ở cấp cao hơn':''));
+}
+
 /* ===== TIẾP TẾ THẢ DÙ: máy bay thả thùng hàng xa trại, có pháo sáng và mũi tên chỉ hướng ===== */
 let airdropTimer=140, airdropFalling=null, activeDrop=null;
 const AIRDROP_POOL=[['scrap',4,7],['cannedFood',2,3],['seeds',2,4],['energyCell',1,1],['mutantCore',0,1],['berries',2,4]];
@@ -4118,7 +4178,7 @@ function update(dt){
    }
   }
  }
- elapsed+=dt;updateRadiation(dt);updateAirdrop(dt);hungerTimer+=dt;
+ elapsed+=dt;updateRadiation(dt);updateAirdrop(dt);updateEvents(dt);hungerTimer+=dt;
  if(hungerTimer>=68){hungerTimer=0;health=Math.max(0,health-1);}
  if(player.actionTimer>0)player.actionTimer=Math.max(0,player.actionTimer-dt);
  if(player.attackCooldown>0)player.attackCooldown=Math.max(0,player.attackCooldown-dt);
@@ -4182,6 +4242,7 @@ function selectHotbar(id){
 /* ===== SỰ KIỆN CHUỘT, PHÍM & NÚT ===== */
 async function startGame(){
  if(started)return;started=true;SFX.init();
+ for(const id of ['armorKit','rebreather','medKit'])if(!items[id])items[id]=0;
  menu.classList.add('leaving');
  setTimeout(()=>{menu.hidden=true;gameScreen.hidden=false;resize();lastFrame=performance.now();updateUI();checkQuestsAndAchievements();requestAnimationFrame(gameLoop);},400);
 }
@@ -4306,6 +4367,8 @@ window.addEventListener('keydown',e=>{
  if(k==='q'&&!e.repeat)openQuests();
  if(k==='j'&&!e.repeat)openAchievements();
  if(k==='m'&&!e.repeat)openMap();
+ if(k==='h'&&!e.repeat)useMedKit();
+ if(k==='k'&&!e.repeat)cycleSkin();
  if(k==='b'&&!e.repeat)openIndex();
  if(!e.repeat&&/^[1-6]$/.test(k))selectHotbar(hotbarKeys[Number(k)-1]);
  keys[k]=true;
